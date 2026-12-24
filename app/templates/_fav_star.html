@@ -1,0 +1,17 @@
+{# 收藏星标。页面里用 {% from "_fav_star.html" import star %}{{ star(code, name, member_id, on, next) }}；
+   切换接口 /favorites/toggle 直接渲染本文件（fav_* 变量）来替换按钮。金色，不用红/蓝（红蓝表示检验值偏高/偏低）。 #}
+{% macro star(code, name, member_id, on, next, text=False) -%}
+<form class="fav-form{% if text %} fav-form-text{% endif %}" method="post" action="/favorites/toggle"
+      hx-post="/favorites/toggle" hx-target="this" hx-swap="outerHTML" data-fav-code="{{ code }}">
+  <input type="hidden" name="code" value="{{ code }}">
+  <input type="hidden" name="member" value="{{ member_id }}">
+  <input type="hidden" name="next" value="{{ next }}">
+  {% if text %}<input type="hidden" name="text" value="1">{% endif %}
+  <button type="submit" class="fav-btn{% if on %} is-on{% endif %}" aria-pressed="{{ 'true' if on else 'false' }}"
+          aria-label="{{ '取消收藏' if on else '收藏' }}{{ name }}" title="{{ '取消收藏' if on else '收藏' }}" data-fav-name="{{ name }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>
+    {% if text %}<span class="fav-text">{{ '已收藏' if on else '收藏' }}</span>{% endif %}
+  </button>
+</form>
+{%- endmacro %}
+{% if fav_code is defined %}{{ star(fav_code, fav_name, fav_member, fav_on, fav_next, fav_text) }}{% endif %}

@@ -1,0 +1,6 @@
+{# 指标追踪页：展开一个指标后载入的内容（趋势图 + 历次结果表）。 #}
+{% set back = "/trends?member=" ~ trend_member.id %}
+<p class="trk-explain"><a class="text-link" href="/items/{{ item.code }}?member={{ trend_member.id }}">指标说明与改善</a>
+  {% if item.is_custom and item.created_by_user_id == current_user.id %}<a class="text-link" href="/items/{{ item.code }}/merge?member={{ trend_member.id }}">和别的指标是同一个检查？</a>{% endif %}
+  <a class="text-link trk-add-event" href="/meds/new?member={{ trend_member.id }}&next={{ back|urlencode }}">＋ 在图上标记用药/事件</a></p>
+{% include "_item_trend.html" %}

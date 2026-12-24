@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name_cn }} · {{ app_name }}{% endblock %}
+{% block head %}{% if trend and trend.chart %}
+<script src="{{ url_for('static', path='vendor/echarts-6.0.0.min.js') }}" defer></script>
+<script src="{{ url_for('static', path='trend.js') }}?v=20261122" defer></script>
+{% endif %}{% endblock %}
+{% block content %}
+{% if current_user %}<a class="back" href="/trends">返回指标追踪</a>{% endif %}
+
+<header class="item-head">
+  <div class="item-title">
+    <h1>{{ item.name_cn }}</h1>
+    {% if current_user and trend_member %}{% from "_fav_star.html" import star %}
+    {{ star(item.code, item.name_cn, trend_member.id, fav_on, "/items/" ~ item.code ~ "?member=" ~ trend_member.id, text=True) }}{% endif %}
+  </div>
+  <p class="item-meta">
+    {% if item.abbr %}<span class="item-abbr">{{ item.abbr }}</span>{% endif %}
+    {% for c in categories %}<a class="tag" href="/items#{{ c.code }}">{{ c.name_cn }}</a>{% endfor %}
+    {% if item.std_unit %}<span class="unit">单位 {{ item.std_unit }}</span>{% endif %}
+  </p>
+</header>
+
+{% if msg == "merged" %}<p class="notice" role="status">已合并：结果都放到了「{{ item.name_cn }}」下。</p>{% endif %}
+{% if can_merge %}<p class="item-merge-link"><a class="text-link" href="/items/{{ item.code }}/merge{% if trend_member %}?member={{ trend_member.id }}{% endif %}">和别的指标是同一个检查？合并</a></p>{% endif %}
+
+{% if item.description %}
+<p class="item-desc">{{ item.description }}</p>
+{% if item.explanation_source == "ai" %}<p class="item-ai-note">这个指标是你上传检查单时新加的，上面和下面的说明由 AI 生成，尚未核实，仅供参考。</p>{% endif %}
+{% else %}
+<p class="item-desc muted">这个指标还没有说明。</p>
+{% endif %}
+
+{% if trend %}{% include "_item_trend.html" %}{% endif %}
+
+<div class="meaning-grid">
+  <section class="meaning meaning-high">
+    <h2>{{ labels[0] }}</h2>
+    <p>{{ item.high_meaning or "暂无说明。" }}</p>
+  </section>
+  <section class="meaning meaning-low">
+    <h2>{{ labels[1] }}</h2>
+    <p>{{ item.low_meaning or "暂无说明。" }}</p>
+  </section>
+</div>
+
+{% if guide_steps or related %}{% include "_guide_icons.html" %}{% endif %}
+{% if guide_steps %}
+<section class="guide">
+  <h2>如何改善</h2>
+  <ol class="guide-steps">
+    {% for s in guide_steps %}
+    <li class="guide-step guide-{{ s.icon }}">
+      <span class="guide-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#gi-{{ s.icon }}"/></svg></span>
+      <div class="guide-body">{% if s.tag %}<span class="guide-tag">{{ s.tag }}</span>{% endif %}<p>{{ s.text }}</p></div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{% if related %}
+<section class="guide related">
+  <h2>关联指标，怎么一起看</h2>
+  <ul class="related-list">
+    {% for code, name, note in related %}
+    <li><a class="related-name" href="/items/{{ code }}{% if trend_member %}?member={{ trend_member.id }}{% endif %}"><svg class="related-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#gi-link"/></svg>{{ name }}</a>
+      <p>{{ note }}</p></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if aliases %}
+<section class="aliases">
+  <h2>报告上的其他写法</h2>
+  <p>{{ aliases|join("、") }}</p>
+</section>
+{% endif %}
+
+<p class="disclaimer">以上内容用于帮助理解检查结果，不能替代医生诊断。单项指标轻度异常很常见，请结合症状、其他检查和医生意见综合判断。</p>
+{% endblock %}

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#053B38">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="{{ url_for('static', path='icons/favicon-32.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', path='icons/apple-touch-icon.png') }}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="{{ app_name }}">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  {# ?v=：改版后换个号，浏览器和 service worker 就不会拿旧的样式配新的页面 #}
+  <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}?v=20261126d">
+  {% if request.url.path in ("/", "/welcome") and not embed %}
+  {# 开场动画（2026-11-21）：每次打开网站（浏览器会话里第一次进 / 或 /welcome）播一次“健康足迹之路”，
+     播完去关于页。刚登录（有 mt_welcome，会播欢迎特效）或系统设了“减少动态效果”时不播。 #}
+  <script>try{if(!sessionStorage.getItem("mt-splash")){sessionStorage.setItem("mt-splash","1");if(!/(?:^|;\s*)mt_welcome=/.test(document.cookie)&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("splash");}}catch(e){}</script>
+  <script src="{{ url_for('static', path='splash.js') }}" defer></script>
+  {% endif %}
+  <script src="{{ url_for('static', path='vendor/htmx-2.0.4.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='welcome.js') }}" defer></script>
+  <script src="{{ url_for('static', path='danger.js') }}?v=20261126" defer></script>
+  <script src="{{ url_for('static', path='favorite.js') }}" defer></script>
+  <script src="{{ url_for('static', path='pwa.js') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body{% if current_user %} data-user="{{ current_user.username }}"{% endif %}{% if embed %} class="is-embed"{% endif %}>
+{# 导航图标：本地内联 SVG（stroke 用 currentColor，跟文字同色）；当前页用 aria-current 标出 #}
+{% set icons = {
+  "brand": "M3 12h4l2.5-6 4 12 2.5-6H21",
+  "reports": "M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
+  "trends": "M3 3v18h18M7 15l4-5 3 3 5-7",
+  "summary": "M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17M8.5 13.5l2.5 2.5 4.5-5",
+  "items": "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8h6",
+  "members": "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 3.5 6",
+  "meds": "M10.6 3.9a5 5 0 0 1 7.1 7.1l-6.7 6.7a5 5 0 0 1-7.1-7.1zM7.6 7.6l7.1 7.1",
+  "assistant": "M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-5 4v-4h.5A1.5 1.5 0 0 1 4 14.5zM12 7.5v5M9.5 10h5",
+} %}
+{% set path = request.url.path %}
+{% if path in ("/", "/welcome") and not embed %}
+<div class="splash-screen" aria-hidden="true">
+  <p class="splash-name">{{ app_name }}</p>
+  <p class="splash-motto">家人健康的足迹，一路都在</p>
+  <svg class="splash-road" viewBox="0 0 320 150">
+    <defs><linearGradient id="sp-g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0D9488"/><stop offset="1" stop-color="#84CC16"/></linearGradient></defs>
+    <path class="sp-band" d="M24 128C80 128 70 76 122 80s50 30 90 10 40-52 76-58" fill="none" stroke="#DCF5EA" stroke-width="16" stroke-linecap="round"/>
+    <path class="sp-path" d="M24 128C80 128 70 76 122 80s50 30 90 10 40-52 76-58" fill="none" stroke="url(#sp-g)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9"/>
+    <g class="sp-feet"></g>
+    <circle class="sp-dot" style="--d:1.0s" cx="24" cy="128" r="7" fill="#fff" stroke="#0F766E" stroke-width="3"/>
+    <circle class="sp-dot" style="--d:1.4s" cx="122" cy="80" r="7" fill="#fff" stroke="#0F766E" stroke-width="3"/>
+    <circle class="sp-dot" style="--d:1.75s" cx="212" cy="90" r="7" fill="#fff" stroke="#C62828" stroke-width="3"/>
+    <g class="sp-logo"><circle cx="288" cy="32" r="24" fill="#D9F99D" opacity=".6"/>
+      <rect x="271" y="15" width="34" height="34" rx="10" fill="url(#sp-g)"/>
+      <path d="M3 12h4l2.5-6 4 12 2.5-6H21" transform="translate(276 20) scale(1.0)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </svg>
+</div>
+{% endif %}
+{# short：手机上六个按键一排放不下长名字时用的短名 #}
+{% macro nav(href, key, label, prefixes, short="") -%}
+<a class="nav-link" href="{{ href }}"{% if path.startswith(prefixes) %} aria-current="page"{% endif %}>
+  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons[key] }}"/></svg>
+  {%- if short %}<span class="nav-full">{{ label }}</span><span class="nav-short" aria-hidden="true">{{ short }}</span>{% else %}{{ label }}{% endif %}</a>
+{%- endmacro %}
+  {% if not embed %}
+  <header class="topbar">
+    <a class="brand" href="/welcome"><span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{ icons.brand }}"/></svg></span>{{ app_name }}</a>
+    {# 导航方案 B（2026-11-21）：四个常用键；指标说明、AI健康助手、意见反馈、关于、退出收进右上角头像菜单 #}
+    {% if current_user or path != "/welcome" %}
+    <nav class="nav" aria-label="主导航">
+      {% if current_user %}
+      {{ nav("/reports", "reports", "上传检查单", ("/reports", "/upload"), short="上传") }}
+      {{ nav("/trends", "trends", "指标追踪", ("/trends", "/imaging"), short="追踪") }}
+      {{ nav("/summary", "summary", "健康总结", ("/summary",), short="总结") }}
+      {{ nav("/meds", "meds", "用药记录", ("/meds",), short="用药") }}
+      {{ nav("/members", "members", "家庭成员", ("/members",), short="家人") }}
+      {% else %}{{ nav("/items", "items", "指标说明", ("/items",)) }}{% endif %}
+    </nav>
+    {% endif %}
+    <div class="topbar-right">
+      {% if current_user %}
+      <details class="user-menu">
+        <summary class="user-btn" aria-label="账户菜单：{{ current_user.username }}"><span class="user-ava" aria-hidden="true">{{ current_user.username[:1] | upper }}</span><span class="user-name">{{ current_user.username }}</span><svg class="user-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="user-pop">
+          <a href="/items"{% if path.startswith("/items") %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons['items'] }}"/></svg>指标说明</a>
+          <a href="/assistant"{% if path.startswith("/assistant") %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons.assistant }}"/></svg>AI健康助手</a>
+          <a href="/feedback"{% if path.startswith("/feedback") %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>意见反馈</a>
+          <a href="/welcome"{% if path == "/welcome" %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01"/></svg>关于这个网站</a>
+          <form method="post" action="/logout"><button type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>退出</button></form>
+        </div>
+      </details>
+      {% elif request.url.path not in ("/login", "/register") %}
+      <a class="nav-link nav-cta" href="/register">注册</a>
+      <a class="nav-link" href="/login">登录</a>
+      {% endif %}
+    </div>
+  </header>
+  {% endif %}
+  {% if current_user and not embed %}
+  <script>/* 头像菜单：点外面或按 Esc 关上 */
+  document.addEventListener("click", e => { document.querySelectorAll(".user-menu[open]").forEach(m => { if (!m.contains(e.target)) m.open = false; }); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".user-menu[open]").forEach(m => { m.open = false; m.querySelector("summary").focus(); }); });
+  </script>
+  {% endif %}
+  {% if bench_mode and not embed %}<div class="bench-banner">测试环境：数据存在单独的数据库里，不影响正式数据 · <a href="/bench">准确率统计</a></div>{% endif %}
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+  {% if not embed %}
+  <footer class="site-footer">© {{ current_year() }} {{ copyright_holder }}<a href="/welcome">关于这个网站</a>{% if current_user %}<a href="/feedback">意见反馈</a>{% endif %}</footer>
+  {# 右下角的“医迹AI”小动画：悬浮显示名字；登录后点击在右下角打开对话小窗（static/ai_panel.js），
+     没有脚本或没登录时仍是去 /assistant 的链接。助手页本身不显示，免得挡住输入框 #}
+  {% if not path.startswith("/assistant") %}
+  {% from "_ai_buddy.html" import buddy %}
+  <a class="ai-buddy" href="/assistant" aria-label="医迹AI：打开AI健康助手"{% if current_user %} data-panel aria-haspopup="dialog"{% endif %}>
+    <span class="ai-halo" aria-hidden="true"></span>{{ buddy("aib") }}<i class="ai-spark" aria-hidden="true"></i><i class="ai-spark" aria-hidden="true"></i><i class="ai-spark" aria-hidden="true"></i><span class="ai-buddy-tip" aria-hidden="true">医迹AI</span></a>
+  {% if current_user %}<script src="{{ url_for('static', path='ai_panel.js') }}?v=20261126e" defer></script>{% endif %}
+  {% endif %}
+  {% endif %}
+</body>
+</html>

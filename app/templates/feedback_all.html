@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}意见反馈 · {{ app_name }}{% endblock %}
+{% macro bars(rows, kind) %}
+<ul class="fb-bars fb-bars-{{ kind }}">
+  {% for r in rows %}
+  <li>
+    <span class="fb-bar-label">{{ r.label }}</span>
+    <span class="fb-bar-track"><span class="fb-bar" style="width: {{ r.pct }}%"></span></span>
+    <span class="fb-bar-count">{{ r.count }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% block content %}
+<section class="feedback">
+  <h1 class="page-title">意见反馈</h1>
+  <p class="lede">共 {{ entries|length }} 条留言（只有你能看到这一页）</p>
+  {% if entries %}
+  <div class="fb-charts">
+    <div><h2 class="fb-h">大家最喜欢的功能</h2>{{ bars(fav_rows, "fav") }}</div>
+    <div><h2 class="fb-h">需要改进的功能</h2>{{ bars(imp_rows, "imp") }}</div>
+  </div>
+
+  <h2 class="fb-h">详细留言</h2>
+  <ol class="feedback-list">
+    {% for e in entries %}
+    <li>
+      <p class="fb-meta">{{ e.username }} · {{ e.fb.created_at|localtime }}</p>
+      {% if e.favorites %}<p><strong>最喜欢：</strong>{{ e.favorites|join("、") }}</p>{% endif %}
+      {% if e.improvements %}<p><strong>需要改进：</strong>{{ e.improvements|join("、") }}</p>{% endif %}
+      {% if e.fb.message %}<p class="fb-message">{{ e.fb.message }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="hint">还没有留言。</p>
+  {% endif %}
+</section>
+{% endblock %}

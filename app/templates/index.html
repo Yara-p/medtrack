@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not members %}
+<section class="empty">
+  <h1>先添加家庭成员</h1>
+  <p>上传检查单时，系统会按报告上的姓名和性别，自动归到对应的家庭成员名下。</p>
+  <a class="btn-primary" href="/members/new">添加第一位成员</a>
+</section>
+{% else %}
+<section class="empty">
+  <p class="viewing">正在查看 <strong>{{ current_member.name }}</strong></p>
+  {% if report_count %}
+  <h1>上传新的检查单</h1>
+  <p>已上传的检查单在<a class="text-link" href="/reports">检查单</a>页面查看，历次结果在<a class="text-link" href="/trends">指标追踪</a>页面查看。</p>
+  {% else %}
+  <h1>还没有检查单</h1>
+  <p>拍下化验单，确认识别结果后，同一项指标在不同医院、不同时间的数值会连成一条趋势线。</p>
+  {% endif %}
+  <a class="btn-primary" href="/upload">上传检查单</a>
+</section>
+{% endif %}
+
+<section class="status" aria-label="概况">
+  <dl>
+    <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 3.5 6"/></svg>家庭成员</dt><dd>{{ members|length }}</dd></div>
+    <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9 13h6M9 17h4"/></svg>检查报告</dt><dd><a href="/reports">{{ report_count }}</a></dd></div>
+    {% if item_count %}<div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg>已识别指标</dt><dd><a href="/trends">{{ item_count }}</a></dd></div>{% endif %}
+  </dl>
+</section>
+{% endblock %}

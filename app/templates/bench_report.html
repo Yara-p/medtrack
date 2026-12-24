@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}识别差异 · {{ app_name }}{% endblock %}
+{% macro reasons(list) %}{% for r in list %}{{ reason_labels.get(r, r) }}{% if not loop.last %}；{% endif %}{% endfor %}{% endmacro %}
+{% block content %}
+<section class="bench">
+  <p><a href="/bench">← 准确率统计</a></p>
+  <h1 class="page-title">#{{ report.id }} {{ score.truth_hospital or "医院未知" }} · {{ score.truth_date }}</h1>
+  <p class="lede">{{ sum.expected }} 项，全对率 {{ sum.all_ok_rate }}，漏识别 {{ sum.missed }} 项，多识别 {{ sum.extra }} 项，误报 {{ sum.ok_flagged }} 项。
+    <a href="/reports/{{ report.id }}{% if report.status.value != 'confirmed' %}/review{% endif %}">打开这份检查单</a></p>
+  {% if score.date_ok == false %}<p class="notice">采样日期：识别为 {{ score.pred_date or "空" }}，应为 {{ score.truth_date }}</p>{% endif %}
+  {% if score.hospital_ok == false %}<p class="notice">医院：识别为 {{ score.pred_hospital or "空" }}，应为 {{ score.truth_hospital }}</p>{% endif %}
+
+  <h2 class="bench-h">识别错的（{{ problems|length }} 项）</h2>
+  {% if problems %}
+  <div class="table-scroll">
+    <table class="draft-table">
+      <thead><tr><th>页</th><th>报告上的名称</th><th>问题</th><th>系统识别</th><th>改成</th><th>系统提示</th></tr></thead>
+      <tbody>
+      {% for s in problems %}
+      <tr>
+        <td>{{ s.page_no or "" }}</td>
+        <td>{{ s.raw_name }}</td>
+        <td>{% if s.kind == "missed" %}漏识别{% elif s.kind == "extra" %}多识别{% else %}{% for f in s.wrong %}{{ field_labels[f] }}{% if not loop.last %}、{% endif %}{% endfor %}{% endif %}</td>
+        <td>{% if s.kind == "missed" %}—{% else %}{% for f in (s.wrong or field_labels.keys()) %}<div>{{ field_labels[f] }}：{{ s.pred[f] or "空" }}</div>{% endfor %}{% endif %}</td>
+        <td>{% if s.kind == "extra" %}（删除）{% else %}{% for f in (s.wrong or field_labels.keys()) %}<div>{{ field_labels[f] }}：{{ s.truth[f] or "空" }}</div>{% endfor %}{% endif %}</td>
+        <td>{% if s.kind == "missed" %}—{% elif s.flagged %}{{ reasons(s.reasons) }}{% else %}<span class="bench-bad">没有标出</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="hint">没有识别错的项目。</p>{% endif %}
+
+  <h2 class="bench-h">识别对了、却被标黄/红的（{{ alarms|length }} 项）</h2>
+  {% if alarms %}
+  <div class="table-scroll">
+    <table class="draft-table">
+      <thead><tr><th>页</th><th>报告上的名称</th><th>指标</th><th>结果</th><th>系统提示</th></tr></thead>
+      <tbody>
+      {% for s in alarms %}
+      <tr><td>{{ s.page_no or "" }}</td><td>{{ s.raw_name }}</td><td>{{ s.truth.item }}</td><td>{{ s.truth.result }} {{ s.truth.unit }}</td><td>{{ reasons(s.reasons) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="hint">没有误报。</p>{% endif %}
+</section>
+{% endblock %}

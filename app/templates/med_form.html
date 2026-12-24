@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{# mode：new（添加用药）/ edit / stop（停药）/ adjust（调整剂量）/ event_new / event_edit #}
+{% set titles = {"new": "添加用药", "edit": "编辑用药", "stop": "停药", "adjust": "调整剂量",
+                 "event_new": "添加其他事件", "event_edit": "编辑事件"} %}
+{% set actions = {"new": "/meds/new", "event_new": "/meds/events/new",
+                  "edit": "/meds/%s/edit" % (med.id if med else ""), "stop": "/meds/%s/stop" % (med.id if med else ""),
+                  "adjust": "/meds/%s/adjust" % (med.id if med else ""),
+                  "event_edit": "/meds/events/%s/edit" % (event.id if event else "")} %}
+{% set back = next or ("/meds?member=%d" % member.id) %}
+{% set q = "&next=" ~ (next|urlencode) if next else "" %}
+{% block title %}{{ titles[mode] }} · {{ app_name }}{% endblock %}
+{% block head %}<script src="{{ url_for('static', path='name_suggest.js') }}" defer></script>{% endblock %}
+{% block content %}
+<a class="back" href="{{ back }}">返回</a>
+<section class="auth med-form">
+  <h1>{{ titles[mode] }}</h1>
+  <p class="muted">{{ member.name }}{% if med and mode in ("stop", "adjust") %} · {{ med.name }}{% if med.dose is not none %}，{{ meds_dose(med.dose, med.dose_unit) }}{% endif %}，{{ med.start_date.isoformat() }} 开始{% endif %}</p>
+  {% if mode in ("new", "event_new") %}
+  <nav class="trk-tabs" aria-label="添加什么">
+    <a class="trk-tab" href="/meds/new?member={{ member.id }}{{ q }}"{% if mode == "new" %} aria-current="true"{% endif %}>用药</a>
+    <a class="trk-tab" href="/meds/new?member={{ member.id }}&type=event{{ q }}"{% if mode == "event_new" %} aria-current="true"{% endif %}>其他事件</a>
+  </nav>
+  {% endif %}
+
+  <form method="post" action="{{ actions[mode] }}" class="form">
+    <input type="hidden" name="member" value="{{ member.id }}">
+    <input type="hidden" name="next" value="{{ next }}">
+
+    {% macro dose_fields(label) %}
+    <div class="field{% if errors.dose %} has-error{% endif %}">
+      <span id="dose-label">{{ label }}</span>
+      <div class="med-dose">
+        <input name="dose" inputmode="decimal" value="{{ form.dose_raw }}" placeholder="如：2" aria-labelledby="dose-label">
+        <select name="dose_unit" aria-label="单位">
+          {% for u in dose_units %}<option value="{{ u }}" {% if u == form.dose_unit %}selected{% endif %}>{{ u }}</option>{% endfor %}
+          {% if form.dose_unit and form.dose_unit not in dose_units %}<option value="{{ form.dose_unit }}" selected>{{ form.dose_unit }}</option>{% endif %}
+        </select>
+      </div>
+      {% if errors.dose %}<em>{{ errors.dose }}</em>{% else %}<small>一天加起来的量，如一天两次、每次 1 片 → 2 片。不是每天吃的（隔天、每周）写在备注里</small>{% endif %}
+    </div>
+    {% endmacro %}
+
+    {% if mode in ("new", "edit") %}
+    <label class="field sg-wrap{% if errors.name %} has-error{% endif %}">
+      <span>药名</span>
+      <input name="name" value="{{ form.name }}" maxlength="64" required autocomplete="off"
+             data-suggest="med-names" placeholder="如：匹伐他汀">
+      {% if errors.name %}<em>{{ errors.name }}</em>{% else %}<small>按药盒上的名称写；以前输入过的药名会出现在下拉里</small>{% endif %}
+    </label>
+    {{ dose_fields("每天剂量（选填）") }}
+    <div class="field-pair">
+      <label class="field{% if errors.start %} has-error{% endif %}">
+        <span>开始日期</span>
+        <input name="start" type="date" value="{{ form.start_date.isoformat() if form.start_date else '' }}" max="{{ today.isoformat() }}" required>
+        {% if errors.start %}<em>{{ errors.start }}</em>{% endif %}
+      </label>
+      <label class="field{% if errors.end %} has-error{% endif %}">
+        <span>停药日期</span>
+        <input name="end" type="date" value="{{ form.end_date.isoformat() if form.end_date else '' }}" max="{{ today.isoformat() }}">
+        {% if errors.end %}<em>{{ errors.end }}</em>{% else %}<small>还在用就空着</small>{% endif %}
+      </label>
+    </div>
+    <label class="field sg-wrap{% if errors.stop_reason %} has-error{% endif %}">
+      <span>停药原因（选填）</span>
+      <input name="stop_reason" value="{{ form.stop_reason }}" maxlength="64" autocomplete="off" data-suggest="stop-reasons">
+      {% if errors.stop_reason %}<em>{{ errors.stop_reason }}</em>{% else %}<small>填了停药日期才保存</small>{% endif %}
+    </label>
+    <label class="field{% if errors.note %} has-error{% endif %}">
+      <span>备注（选填）</span>
+      <input name="note" value="{{ form.note }}" maxlength="200" placeholder="如：每周一次、饭后吃">
+      {% if errors.note %}<em>{{ errors.note }}</em>{% endif %}
+    </label>
+
+    {% elif mode == "stop" %}
+    <label class="field{% if errors.end %} has-error{% endif %}">
+      <span>停药日期</span>
+      <input name="end" type="date" value="{{ form.end_date.isoformat() if form.end_date else '' }}"
+             min="{{ med.start_date.isoformat() }}" max="{{ today.isoformat() }}" required>
+      {% if errors.end %}<em>{{ errors.end }}</em>{% endif %}
+    </label>
+    <label class="field sg-wrap">
+      <span>停药原因（选填）</span>
+      <input name="stop_reason" value="{{ form.stop_reason }}" maxlength="64" autocomplete="off" data-suggest="stop-reasons">
+    </label>
+
+    {% elif mode == "adjust" %}
+    {{ dose_fields("新的每天剂量") }}
+    <label class="field{% if errors.start %} has-error{% endif %}">
+      <span>新剂量从哪天开始</span>
+      <input name="start" type="date" value="{{ form.start_date.isoformat() if form.start_date else '' }}"
+             min="{{ med.start_date.isoformat() }}" max="{{ today.isoformat() }}" required>
+      {% if errors.start %}<em>{{ errors.start }}</em>{% else %}<small>原来的剂量记到前一天为止，图上会标一面“剂量调整”的旗</small>{% endif %}
+    </label>
+
+    {% else %}
+    <fieldset class="field">
+      <legend>类型</legend>
+      <div class="radio-row med-kinds">
+        {% for k, label in event_kinds.items() %}
+        <label><input type="radio" name="kind" value="{{ k }}" {% if k == form.kind %}checked{% endif %}> {{ label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <label class="field{% if errors.title %} has-error{% endif %}">
+      <span>是什么事</span>
+      <input name="title" value="{{ form.title }}" maxlength="64" required placeholder="如：胆囊切除、开始低盐饮食">
+      {% if errors.title %}<em>{{ errors.title }}</em>{% endif %}
+    </label>
+    <label class="field{% if errors.date %} has-error{% endif %}">
+      <span>日期</span>
+      <input name="when" type="date" value="{{ form.event_date.isoformat() if form.event_date else '' }}" max="{{ today.isoformat() }}" required>
+      {% if errors.date %}<em>{{ errors.date }}</em>{% endif %}
+    </label>
+    <label class="field{% if errors.note %} has-error{% endif %}">
+      <span>备注（选填）</span>
+      <input name="note" value="{{ form.note }}" maxlength="200">
+      {% if errors.note %}<em>{{ errors.note }}</em>{% endif %}
+    </label>
+    {% endif %}
+
+    <button type="submit" class="btn-primary">{{ "保存" if mode in ("edit", "event_edit", "stop", "adjust") else "添加" }}</button>
+  </form>
+</section>
+<script type="application/json" id="med-names">{{ name_list|tojson }}</script>
+<script type="application/json" id="stop-reasons">{{ stop_reasons|list|tojson }}</script>
+{% endblock %}

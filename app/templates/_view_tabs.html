@@ -1,0 +1,6 @@
+{# 指标追踪的两个标签页：化验指标 | 影像报告（2026-11-26）。只在这位成员有影像报告时显示（影像页总是显示）。
+   active = "lab" | "imaging"；member_id = 当前成员。 #}
+<nav class="view-tabs" aria-label="查看内容">
+  <a href="/trends?member={{ member_id }}"{% if active == "lab" %} aria-current="page"{% endif %}>化验指标</a>
+  <a href="/imaging?member={{ member_id }}"{% if active == "imaging" %} aria-current="page"{% endif %}>影像报告{% if imaging_count %}（{{ imaging_count }}）{% endif %}</a>
+</nav>

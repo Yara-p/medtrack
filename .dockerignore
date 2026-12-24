@@ -1,0 +1,23 @@
+# Only send application files, scripts and reference data to the builder.
+**
+!requirements.lock
+!app/
+!app/**
+!scripts/
+!scripts/**
+!data/
+data/*
+!data/categories.csv
+!data/imaging_measures.csv
+!data/imaging_sites.csv
+!data/imaging_terms.csv
+!data/item_dictionary.csv
+!data/item_explanations.csv
+!data/item_guidance.csv
+!data/typical_ranges.csv
+!data/unit_conversion.csv
+**/__pycache__/
+**/.env*
+**/*.db*
+**/*.pem
+**/*.key

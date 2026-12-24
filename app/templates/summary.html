@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}健康总结 · {{ app_name }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', path='summary.css') }}?v=20261122d">
+<script src="{{ url_for('static', path='summary.js') }}?v=20261122b" defer></script>
+{# 分享 PDF：和指标追踪的分享页同一套脚本，全部在浏览器里生成，不上传 #}
+<script src="{{ url_for('static', path='vendor/html2canvas-1.4.1.min.js') }}" defer></script>
+<script src="{{ url_for('static', path='share.js') }}?v=20261122e" defer></script>
+{% endblock %}
+{% block content %}
+{% set mark = {"high": "↑", "low": "↓", "abnormal": "异常"} %}
+{% macro val(p) -%}
+<span class="{{ 'val-' ~ p.state if p.state in ('high', 'low', 'abnormal') else '' }}">{{ p.value }}{% if p.unit %} <small>{{ p.unit }}</small>{% endif %}{% if p.state in mark %} {{ mark[p.state] }}{% endif %}</span>
+{%- endmacro %}
+{% macro card(c, show_notes) %}
+<li class="sum-item sd-block k-{{ c.kind }}">
+  <div class="sum-top">
+    <a class="sum-name" href="/items/{{ c.code }}?member={{ sum_member.id }}">{{ c.name }}</a>
+    <span class="sum-tag t-{{ c.kind }}">{{ c.label }}</span>
+  </div>
+  <div class="sum-vals">
+    {% if c.prev %}
+    <span class="sum-pt"><time>{{ c.prev.day.isoformat() }}</time>{{ val(c.prev) }}</span>
+    <span class="sum-arrow" aria-label="变为">→</span>
+    {% endif %}
+    <span class="sum-pt"><time>{{ c.last.day.isoformat() }}</time>{{ val(c.last) }}</span>
+  </div>
+  <p class="sum-meta">
+    {%- if c.last.ref %}参考范围 {{ c.last.ref }}{% if c.last.unit %} {{ c.last.unit }}{% endif %}{% endif -%}
+    {%- if c.prev_before %}<span>（时间段里只有一次，和之前一次比）</span>{% endif -%}
+    {%- if c.count > 1 %}<span> · 这段时间共 {{ c.count }} 次</span>{% endif -%}
+    {%- if c.note %}<span class="sum-note"> · {{ c.note }}</span>{% endif -%}
+  </p>
+  {% set n = notes.get(c.code) %}
+  {% if show_notes and n and (n.meaning or n.steps) %}
+  <div class="sum-advice">
+    {% if n.meaning %}<p><b>{{ "偏低" if c.direction == "low" else ("偏高" if c.direction == "high" else "异常") }}可能意味着：</b>{{ n.meaning }}</p>{% endif %}
+    {% if n.steps %}<p><b>可以怎么做：</b></p>
+    <ol>{% for s in n.steps %}<li>{{ s.text }}</li>{% endfor %}</ol>{% endif %}
+    {% if n.ai %}<p class="sum-ai-note">这个指标的说明由 AI 生成，尚未核实，仅供参考。</p>{% endif %}
+    <a class="text-link sum-more" href="/items/{{ c.code }}?member={{ sum_member.id }}">完整说明和趋势图 ›</a>
+  </div>
+  {% endif %}
+</li>
+{% endmacro %}
+
+{% if not sum_member %}
+<h1>健康总结</h1>
+<p class="muted">还没有家庭成员。<a class="text-link" href="/members/new">添加家庭成员</a>后，上传并确认检查单，就能在这里看到总结。</p>
+{% else %}
+{% set shown = summary.attention|length + summary.count("better") + summary.count("stable") %}
+{# #share-doc 里带 sd-block 的块会按顺序截图拼成 PDF（share.js）；no-pdf / share-tools 不进 PDF #}
+<div id="share-doc" class="sum-doc">
+<header class="sum-head sd-block">
+  <h1>{{ sum_member.name }}的健康总结</h1>
+  <form class="sum-pick no-pdf" method="get" action="/summary">
+    {% if members|length > 1 %}
+    <label>成员
+      <select name="member" data-autosubmit>
+        {% for m in members %}<option value="{{ m.id }}" {% if m.id == sum_member.id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+      </select>
+    </label>
+    {% else %}<input type="hidden" name="member" value="{{ sum_member.id }}">{% endif %}
+    <label>时间
+      <select name="period" data-autosubmit>
+        <option value="half" {% if per.key == "half" %}selected{% endif %}>最近半年</option>
+        <option value="year" {% if per.key == "year" %}selected{% endif %}>最近一年</option>
+        {% for y in years %}<option value="y{{ y }}" {% if per.key == "y" ~ y %}selected{% endif %}>{{ y }} 年</option>{% endfor %}
+        <option value="custom" {% if per.key == "custom" or period_error %}selected{% endif %}>自选时间段…</option>
+      </select>
+    </label>
+    <span class="sum-custom" {% if not (per.key == "custom" or period_error) %}hidden{% endif %}>
+      <input type="date" name="start" value="{{ custom_start }}" aria-label="开始日期">
+      <span>至</span>
+      <input type="date" name="end" value="{{ custom_end }}" aria-label="结束日期">
+      <button type="submit" class="btn-quiet sum-go">查看</button>
+    </span>
+    <noscript><button type="submit" class="btn-quiet">查看</button></noscript>
+  </form>
+  <div class="sum-range">
+    <span>{{ per.label }}：{{ per.start.isoformat() }} 至 {{ per.end.isoformat() }}</span>
+    {% if has_data and shown %}
+    <span class="share-tools">
+      <button type="button" class="sum-dl" id="download-btn" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>下载</button>
+      <button type="button" class="sum-share" id="share-btn" data-title="健康总结"
+              data-filename="健康总结_{{ today.isoformat() }}.pdf" data-today="{{ today.isoformat() }}" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+        <span class="share-btn-text">分享</span></button>
+    </span>
+    {% endif %}
+  </div>
+  {% if has_data and shown %}<p class="sum-share-status muted share-tools" id="share-status" aria-live="polite"></p>{% endif %}
+</header>
+
+{% if period_error %}<p class="notice notice-error">{{ period_error }}</p>{% endif %}
+
+{% if not has_data %}
+<p class="muted">{{ sum_member.name }}还没有已确认的检查单。<a class="text-link" href="/upload">上传检查单</a>并核对后，就能看到总结。</p>
+{% elif not shown %}
+<p class="muted">这段时间没有可以比较的检查结果，换一个时间段试试。</p>
+{% else %}
+<div class="sd-block">
+<ul class="sum-stats">
+  <li class="st-better"><b>{{ summary.count("better") }}</b><span>改善</span></li>
+  <li class="st-worse"><b>{{ summary.count("worse") }}</b><span>待改善</span></li>
+  <li class="st-persist"><b>{{ summary.count("persist") }}</b><span>持续异常</span></li>
+  <li class="st-stable"><b>{{ summary.count("stable") }}</b><span>保持正常</span></li>
+</ul>
+<p class="sum-how muted">比较这段时间里第一次和最后一次结果，正常与否按每份检查单印的参考范围判断。</p>
+</div>
+
+{% if summary.attention %}
+<section class="sum-sec">
+  <h2 class="sd-block">需要关注（{{ summary.attention|length }}）</h2>
+  <ul class="sum-list">{% for c in summary.attention %}{{ card(c, True) }}{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if summary.groups.better %}
+<section class="sum-sec">
+  <h2 class="sd-block">有改善（{{ summary.count("better") }}）</h2>
+  <ul class="sum-list">{% for c in summary.groups.better %}{{ card(c, False) }}{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if summary.groups.stable %}
+<details class="sum-sec sum-fold">
+  <summary class="sd-block"><h2>保持正常（{{ summary.count("stable") }}）</h2></summary>
+  <ul class="sum-list">{% for c in summary.groups.stable %}{{ card(c, False) }}{% endfor %}</ul>
+</details>
+{% endif %}
+
+<section class="sum-ai" data-ai>
+  <div class="sum-ai-out sd-block" hidden>
+    <h2>医迹AI 的总结</h2>
+    <p class="sum-ai-wait" hidden>医迹AI 正在写… 已用 <span data-sec>0</span> 秒</p>
+    <div class="sum-ai-md"></div>
+    <p class="sum-ai-warn" hidden>这段文字里有上面数据中没有的数字（<span data-nums></span>），请以上面的结果为准。</p>
+    <p class="sum-ai-foot">以上内容由 AI 生成，仅供参考，不能代替医生的诊断和治疗</p>
+  </div>
+  <form class="sum-ai-form no-pdf" method="post" action="/summary/ai">
+    <input type="hidden" name="member" value="{{ sum_member.id }}">
+    <input type="hidden" name="period" value="{{ per.key }}">
+    <input type="hidden" name="start" value="{{ per.start.isoformat() }}">
+    <input type="hidden" name="end" value="{{ per.end.isoformat() }}">
+    <button type="submit" class="btn-primary sum-ai-btn">让医迹AI写一段总结</button>
+  </form>
+</section>
+
+<p class="disclaimer sd-block">以上分类由程序按每份检查单印的参考范围判断，用于帮助了解变化，不能替代医生诊断。不同医院的参考范围和检测方法可能不同，单项指标轻度异常很常见，请结合症状和医生意见综合判断。</p>
+{% endif %}
+</div>
+{% endif %}
+{% endblock %}

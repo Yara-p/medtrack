@@ -1,0 +1,111 @@
+{# 修改一项（或添加漏掉的项目，d.id == 0）。保存后整块 #review-body 重新渲染。
+   名称提示：static/item_suggest.js + 页面上的 item-catalog。 #}
+{% set adding = d.id == 0 %}
+{% set cur_name = d.item_name or (d.new_item.name if d.new_item else d.raw_name) or "" %}
+<tr id="item-{{ d.id }}" class="edit-row">
+  <td colspan="5">
+    <form class="rv-edit sg-scope" data-base-ref="{{ (d.original or {}).ref_text or '' if (selected_own or (local_unit and not new_unit_name)) else f.ref_text }}" data-current="{{ d.user_item_code or d.item_code or '' }}" hx-post="/reports/{{ report.id }}/review/items/{{ d.id }}" hx-target="#review-body" hx-swap="innerHTML">
+      {% set shown_name = d.base_name if (d.base_code and d.base_name) else (d.item_name or (d.new_item.name if d.new_item else (ai_new_name(d) or d.raw_name))) %}
+      <h3>{{ "添加漏掉的项目" if adding else "修改" ~ (shown_name or "这一项") }}</h3>
+      {% if not adding %}
+      <p class="rv-current">当前项目：<strong>{% if d.base_code and d.base_name %}{{ d.base_name }}{% elif d.item_name %}{{ d.item_name }}{% elif d.new_item %}{{ d.new_item.name }}（新建）{% elif ai_new_name(d) %}{{ ai_new_name(d) }}（新指标）{% else %}{{ d.raw_name }}（未找到对应指标）{% endif %}</strong>
+        {% if d.raw_name and d.raw_name != (d.base_name if d.base_code else none) and d.raw_name != (d.item_name or (d.new_item.name if d.new_item else d.raw_name)) %}<span class="muted">识别为“{{ d.raw_name }}”</span>{% endif %}</p>
+      {% endif %}
+      <div class="field rv-target{% if errors.raw_name or errors.new_name or errors.item_code %} has-error{% endif %}">
+        <label><span>{{ "项目名称" if adding else "修改为" }}</span>
+          <input name="target" data-sg="name" value="{{ target }}" maxlength="64" autocomplete="off" role="combobox"
+                 aria-autocomplete="list" aria-expanded="false"
+                 placeholder="{{ '输入关键词，如“血糖”' if adding else '输入关键词，如“血糖”；不改就留空' }}"></label>
+        <ul class="mr-suggest" role="listbox" hidden></ul>
+        <input type="hidden" name="target_code" data-sg="code" value="{{ target_code }}">
+        <input type="hidden" name="sample_type" data-sg="sample" value="{{ f.sample_type }}">
+        <input type="hidden" name="confirm_new" value="">
+        <input type="hidden" name="new_unit_name" value="{{ new_unit_name }}">
+        {% if errors.raw_name or errors.new_name or errors.item_code %}<em>{{ errors.raw_name or errors.new_name or errors.item_code }}</em>{% endif %}
+      </div>
+      {% if near is defined and not hits and not target %}
+      <div class="rv-hits rv-near">
+        <p>没有找到对应的指标。{% if near %}可能是：{% endif %}</p>
+        {% if near %}<div class="action-bar">{% for code, name, score in near %}<button type="button" class="btn-secondary" data-pick-code="{{ code }}" data-pick-name="{{ name }}">{{ name }}</button>{% endfor %}</div>{% endif %}
+        <p class="muted">{% if near %}都不是的话，{% endif %}直接点“保存”，作为新指标。</p>
+      </div>
+      {% endif %}
+      {% if hits %}
+      <div class="rv-hits" role="alert">
+        <p>找到了相近的指标，“{{ target }}”是这个吗？</p>
+        <div class="action-bar">
+          {% for h in hits %}<button type="button" class="btn-secondary" data-pick-code="{{ h.code }}" data-pick-name="{{ h.name }}">是，{{ h.name }}{% if h.label %}（{{ h.label }}）{% endif %}</button>{% endfor %}
+          <button type="button" class="btn-quiet" data-confirm-new>不是，新建项目“{{ target }}”</button>
+        </div>
+      </div>
+      {% endif %}
+      {# 指标类别：已有指标只显示它的类别（字典项目所有账户共用，不能在这里改）；新指标可以选，不选 = 自动归类。
+         改“修改为”时由 review.html 的脚本切换（item_suggest.js 发 sg:code 事件） #}
+      <div class="field rv-cat" data-fixed="{{ fixed_cat }}">
+        <label for="cat-{{ d.id }}">指标类别</label>
+        <p class="rv-cat-fixed"{% if not fixed_cat %} hidden{% endif %}>{{ fixed_cat }}</p>
+        <select id="cat-{{ d.id }}" name="category"{% if fixed_cat %} hidden{% endif %}>
+          <option value="">自动归类（不选）</option>
+          {% for code, name in categories %}<option value="{{ code }}"{% if f.category == code %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="rv-grid">
+        <label class="field{% if errors.raw_value %} has-error{% endif %}"><span>结果</span>
+          <input name="raw_value" value="{{ f.raw_value }}" maxlength="32" autocomplete="off">{% if errors.raw_value %}<em>{{ errors.raw_value }}</em>{% endif %}</label>
+        {# 单位：自制的下拉列表（原生 select 的选项旁不能放链接）。字典单位只能选；自己新增的单位（已入库的 own:<编码>，
+           和这次新建还没入库的 data-local）右侧有“编辑”“删除”。删掉后改回：标准单位 → 报告原来的单位 → 当前字典单位 → 第一个 #}
+        {% set orig = d.original or {} %}
+        {% set fb = namespace(v=(unit_options[0] if unit_options else "")) %}
+        {% for u in [std_unit, orig.unit_raw, (f.unit if not (selected_own or local_unit) else "")] %}{% if u and u in unit_options %}{% set fb.v = u %}{% endif %}{% endfor %}
+        {% set cur = ("own:" ~ selected_own) if selected_own else (local_unit or f.unit or "") %}
+        <div class="field rv-unit-field"><span id="unit-label-{{ d.id }}">单位</span>
+          <div class="unit-pick" data-fallback="{{ fb.v }}">
+            <input type="hidden" name="unit" class="rv-unit" data-sg="unit" value="{{ cur }}">
+            <button type="button" class="unit-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="unit-label-{{ d.id }}"><span class="unit-cur"></span></button>
+            <ul class="unit-list" role="listbox" hidden>
+              <li role="option" data-value="">（无单位）</li>
+              <li class="unit-group" data-group="dict" aria-hidden="true"></li>
+              {% for u in unit_options %}<li role="option" data-value="{{ u }}">{{ u }}</li>{% endfor %}
+              <li class="unit-group" data-group="own" aria-hidden="true" {% if not own_options and not local_unit %}hidden{% endif %}></li>
+              {% for o in own_options %}<li role="option" data-value="own:{{ o.item.code }}" data-own="{{ o.item.code }}" data-name="{{ o.item.name_cn }}"
+                  data-unit="{{ o.item.std_unit or '' }}" data-ref="{{ o.item.ref_text or '' }}" data-confirm="{{ o.confirm }}"><span class="unit-text">{{ o.item.std_unit or "（无单位）" }}</span>
+                <span class="unit-acts"><button type="button" class="btn-quiet" data-unit-edit>编辑</button><button type="button" class="btn-quiet danger" data-unit-del>删除</button></span></li>{% endfor %}
+              {% if local_unit %}<li role="option" data-value="{{ local_unit }}" data-local="1" data-name="{{ local_name }}" data-unit="{{ local_unit }}" data-ref="{{ f.ref_text }}"><span class="unit-text">{{ local_unit }}</span>
+                <span class="unit-acts"><button type="button" class="btn-quiet" data-unit-edit>编辑</button><button type="button" class="btn-quiet danger" data-unit-del>删除</button></span></li>{% endif %}
+              <li role="option" data-value="__new_unit__" class="unit-new">手动创建新单位和范围…</li>
+            </ul>
+          </div>
+          <small class="rv-nu-note" hidden></small></div>
+      </div>
+      <fieldset class="rv-newunit" hidden data-same='{{ same_units|tojson }}' data-std-unit="{{ std_unit }}" data-std-name="{{ std_name }}" data-def-name="{{ new_unit_name or std_name or cur_name }}">
+        <legend>手动创建新单位和范围</legend>
+        <label class="field"><span>新单位</span><input data-nu="unit" maxlength="32" autocomplete="off"></label>
+        <label class="field"><span>参考范围</span><input data-nu="ref" value="{{ f.ref_text }}" maxlength="200" autocomplete="off"></label>
+        <em class="rv-nu-error" hidden>请填写新单位和参考范围</em>
+        <div class="action-bar">
+          <button type="button" class="btn-secondary" data-nu-save>保存新单位和范围</button>
+          <button type="button" class="btn-quiet" data-nu-cancel>取消</button>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label><span>参考范围</span><input name="ref_text" data-sg="ref" value="{{ f.ref_text }}" maxlength="200" autocomplete="off"></label>
+        <button type="button" class="mr-typical" hidden></button>
+      </div>
+      {% if d.ref_options %}
+      <fieldset class="field rv-options"><legend>参考范围分段：用哪一段判断异常</legend>
+        {% for o in d.ref_options %}<label{% if o.label_raw %} title="报告原文：{{ o.label_raw }}"{% endif %}><input type="radio" name="ref_option" value="{{ loop.index0 }}" {% if f.ref_option == loop.index0|string %}checked{% endif %}> {{ o.label }}：{{ o.text }}</label>{% endfor %}
+        <label><input type="radio" name="ref_option" value="none" {% if f.ref_option == "none" %}checked{% endif %}> 都不适用（不判断异常）</label>
+      </fieldset>
+      {% endif %}
+      <div class="action-bar">
+        <button type="submit" class="btn-primary">保存</button>
+        <button type="button" class="btn-quiet" hx-get="/reports/{{ report.id }}/review/items/{{ d.id }}/row"
+                hx-target="#item-{{ d.id }}" hx-swap="outerHTML">取消</button>
+        {% if d.id %}
+        <button type="button" class="btn-quiet danger" hx-post="/reports/{{ report.id }}/review/items/{{ d.id }}/delete"
+                hx-target="#review-body" hx-confirm="删除这一项？">删除此项</button>
+        {% endif %}
+      </div>
+    </form>
+  </td>
+</tr>

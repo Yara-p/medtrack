@@ -1,0 +1,25 @@
+{# 修改 / 添加一个影像检查。form = 用户刚提交、有错误时的内容；否则显示检查当前的内容。 #}
+{% set f = form or {"title": e.title, "exam_date": e.exam_date or "", "findings": e.findings, "conclusion": e.conclusion} %}
+<form id="{{ 'im-new-form' if is_new else 'im-' ~ e.id }}" class="im-card im-edit"
+      hx-post="/reports/{{ report.id }}/review/imaging/{{ 0 if is_new else e.id }}" hx-target="#imaging-body">
+  <h3 class="im-title">{{ "添加影像检查" if is_new else "修改" ~ (e.title or "影像检查") }}</h3>
+  <label class="field"><span>检查名称</span>
+    <input name="title" value="{{ f.title }}" maxlength="100" placeholder="例如：甲状腺彩超"></label>
+  {% if errors.title %}<small class="form-error">{{ errors.title }}</small>{% endif %}
+  <label class="field im-date-field"><span>检查日期</span>
+    <input type="date" name="exam_date" value="{{ (f.exam_date or '')[:10] }}" max="{{ today.isoformat() }}"></label>
+  <small class="muted">空着 = 按上面的采样日期记录</small>
+  {% if errors.exam_date %}<small class="form-error">{{ errors.exam_date }}</small>{% endif %}
+  <label class="field"><span>所见</span>
+    <textarea name="findings" rows="7" maxlength="4000">{{ f.findings }}</textarea></label>
+  <label class="field"><span>结论 / 提示</span>
+    <textarea name="conclusion" rows="4" maxlength="4000">{{ f.conclusion }}</textarea></label>
+  {% if errors.conclusion %}<small class="form-error">{{ errors.conclusion }}</small>{% endif %}
+  {% if e.original %}<details class="im-original"><summary>识别出的原文</summary>
+    <p class="im-text"><b>所见：</b>{{ e.original.findings or "（没有）" }}</p>
+    <p class="im-text"><b>结论：</b>{{ e.original.conclusion or "（没有）" }}</p></details>{% endif %}
+  <div class="action-bar">
+    <button type="submit" class="btn-primary">保存</button>
+    <button type="button" class="btn-secondary" hx-get="/reports/{{ report.id }}/review/imaging" hx-target="#imaging-body">取消</button>
+  </div>
+</form>

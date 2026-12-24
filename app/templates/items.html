@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}指标说明 · {{ app_name }}{% endblock %}
+{% block content %}
+<h1 class="page-title">指标说明</h1>
+<p class="lede">点击任意指标，查看它代表什么，以及偏高或偏低可能意味着什么。</p>
+
+<nav class="cat-jump" aria-label="跳转到分类">
+  {% for cat, _ in groups %}<a href="#{{ cat.code }}">{{ cat.name_cn }}</a>{% endfor %}
+</nav>
+
+{% for cat, its in groups %}
+<section class="cat-block" id="{{ cat.code }}">
+  <h2>{{ cat.name_cn }}<span class="count">{{ its|length }}</span></h2>
+  <ul class="item-list">
+    {% for it in its %}
+    <li><a href="/items/{{ it.code }}">
+      <span class="item-name">{{ it.name_cn }}</span>
+      {% if it.abbr %}<span class="item-abbr">{{ it.abbr }}</span>{% endif %}
+    </a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

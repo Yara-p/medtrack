@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}欢迎 · {{ app_name }}{% endblock %}
+{# 欢迎页（2026-11-21 精简）：标题 + 一句灰色说明“拍照上传检查单，全家指标变化一眼看清” + 一张图（一叠检查单 → 手机里的趋势曲线）+ 四步小格。图是本地内联 SVG；开场动画见 base.html / splash.js。 #}
+{% block content %}
+<section class="wl-hero" aria-labelledby="wl-title">
+  <h1 id="wl-title">{{ app_name }}</h1>
+  <p class="wl-motto2">拍照上传检查单，全家指标变化一眼看清</p>
+  <svg class="wl-pic-c" viewBox="0 0 320 140" role="img" aria-label="一叠检查单，变成手机里的趋势曲线">
+    <defs><linearGradient id="wl-c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0D9488"/><stop offset="1" stop-color="#84CC16"/></linearGradient></defs>
+    <!-- 一叠检查单（2026-11-21：从一张改成多张）：后面两张错开露出边，最前面一张有内容 -->
+    <g transform="rotate(10 78 72)"><rect x="40" y="22" width="76" height="98" rx="8" fill="#F4F8F7" stroke="#D5DEDE"/>
+      <path d="M50 40h40M50 52h50" stroke="#E3EAEA" stroke-width="4" stroke-linecap="round"/></g>
+    <g transform="rotate(2 74 72)"><rect x="36" y="22" width="76" height="98" rx="8" fill="#FAFCFC" stroke="#D5DEDE"/>
+      <path d="M46 40h44M46 52h36" stroke="#E3EAEA" stroke-width="4" stroke-linecap="round"/></g>
+    <g transform="rotate(-8 70 72)"><rect x="34" y="22" width="76" height="98" rx="8" fill="#fff" stroke="#D5DEDE"/>
+      <rect x="44" y="34" width="34" height="8" rx="4" fill="#DCF5EA"/>
+      <path d="M44 56h56M44 68h44M44 80h52M44 92h38M44 104h48" stroke="#D5DEDE" stroke-width="4" stroke-linecap="round"/></g>
+    <path d="M124 62c18-14 40-14 56 0" fill="none" stroke="url(#wl-c)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M184 66l-12 2 6-12z" fill="#65A30D"/>
+    <path d="M152 36l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#BEF264"/>
+    <rect x="196" y="12" width="88" height="120" rx="16" fill="#0F2F2C"/>
+    <rect x="202" y="22" width="76" height="100" rx="10" fill="#fff"/>
+    <rect x="208" y="48" width="64" height="18" fill="#FBE9E9"/>
+    <rect x="208" y="30" width="30" height="7" rx="3.5" fill="#DCF5EA"/>
+    <polyline points="212,96 226,88 240,58 254,82 268,74" fill="none" stroke="#5F6F76" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="212" cy="96" r="3.5" fill="#0F766E"/><circle cx="226" cy="88" r="3.5" fill="#0F766E"/><circle cx="240" cy="58" r="4" fill="#C62828"/>
+    <circle cx="254" cy="82" r="3.5" fill="#0F766E"/><circle cx="268" cy="74" r="3.5" fill="#0F766E"/>
+  </svg>
+</section>
+
+<section class="wl-steps-wrap" aria-labelledby="wl-steps-title">
+  <h2 id="wl-steps-title">简单四步</h2>
+  <ol class="wl-steps">
+    <li><a class="wl-step" href="/members"><span class="wl-ic" data-n="1" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 3.5 6"/></svg></span>
+      <span><b>添加家人</b><small>每人一份档案</small></span></a></li>
+    <li><a class="wl-step" href="/reports"><span class="wl-ic" data-n="2" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg></span>
+      <span><b>拍检查单</b><small>拍照或 PDF</small></span></a></li>
+    <li><a class="wl-step" href="/reports"><span class="wl-ic" data-n="3" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21M7.5 10.5l2 2 3.5-4"/></svg></span>
+      <span><b>核对结果</b><small>对照原图</small></span></a></li>
+    <li><a class="wl-step" href="/trends"><span class="wl-ic" data-n="4" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg></span>
+      <span><b>看见变化</b><small>连成趋势线</small></span></a></li>
+  </ol>
+</section>
+<p class="disclaimer">本站只用来整理记录，不能代替医生的诊断。</p>
+{% endblock %}

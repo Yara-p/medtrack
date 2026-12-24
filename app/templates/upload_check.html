@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}检查照片 · {{ app_name }}{% endblock %}
+{% block content %}
+<a class="back" href="/reports">返回检查单</a>
+<h1 class="page-title">检查照片</h1>
+
+{% if report.status.value == "failed" %}
+<p class="notice notice-error" role="alert">{{ report.error_message }}</p>
+{% endif %}
+{% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+{% if any_warning %}<p class="lede">有页面可能需要重拍。</p>{% endif %}
+
+<ol class="check-list">
+  {% for c in checks %}
+  <li class="check-card{% if c.has_warning %} has-warning{% endif %}" id="page-{{ c.image.id }}">
+    <a class="check-thumb" href="{{ img_url(c.image, 'orig') }}" target="_blank" rel="noopener">
+      <img src="{{ img_url(c.image, 'thumb') }}" alt="第 {{ c.image.page_no }} 页" loading="lazy">
+    </a>
+    <div class="check-body">
+      <h2>第 {{ c.image.page_no }} 页</h2>
+      {% if c.has_warning %}
+      <ul class="warnings">
+        {% if c.unreadable %}<li>无法读取，请重拍</li>{% endif %}
+        {% if c.blurry %}<li>照片可能模糊</li>{% endif %}
+        {% for p in c.same_as_pages %}<li>和第 {{ p }} 页可能是同一张</li>{% endfor %}
+        {% for d in c.duplicates %}
+        <li>可能和 <a href="/reports/{{ d.report_id }}">{{ d.created_at|localtime }} 上传的检查单</a>重复</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+
+      <div class="check-actions">
+        <form method="post" action="/reports/{{ report.id }}/pages/{{ c.image.id }}/replace"
+              enctype="multipart/form-data" class="pick-form">
+          <span class="muted">重拍</span>
+          <label class="pick-link">拍照
+            <input type="file" name="file" accept="image/*" capture="environment" class="visually-hidden auto-submit">
+          </label>
+          <label class="pick-link">相册
+            <input type="file" name="file" accept="image/*" class="visually-hidden auto-submit">
+          </label>
+          <noscript><button type="submit" class="btn-quiet">替换</button></noscript>
+        </form>
+        <form method="post" action="/reports/{{ report.id }}/pages/{{ c.image.id }}/delete"
+              onsubmit="return confirm('删除第 {{ c.image.page_no }} 页？');">
+          <button type="submit" class="btn-quiet danger">删除</button>
+        </form>
+      </div>
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+
+{% if checks|length < max_pdf_pages %}
+<form method="post" action="/reports/{{ report.id }}/pages/add" enctype="multipart/form-data" class="pick-form add-page">
+  <span class="muted">加一页</span>
+  <label class="pick-link">拍照
+    <input type="file" name="file" accept="image/*" capture="environment" class="visually-hidden auto-submit">
+  </label>
+  <label class="pick-link">相册
+    <input type="file" name="file" accept="image/*" multiple class="visually-hidden auto-submit">
+  </label>
+  <label class="pick-link">PDF
+    <input type="file" name="file" accept="application/pdf,.pdf" multiple class="visually-hidden auto-submit">
+  </label>
+  <noscript><button type="submit" class="btn-quiet">添加</button></noscript>
+</form>
+{% endif %}
+
+<div class="action-bar">
+  <form method="post" action="/reports/{{ report.id }}/start">
+    <button type="submit" class="btn-primary">
+      {{ "重新识别" if report.status.value == "failed" else "开始识别" }}
+    </button>
+  </form>
+  <form method="post" action="/reports/{{ report.id }}/delete" data-danger="删除整份检查单？">
+    <button type="submit" class="btn-quiet danger">删除整份检查单</button>
+  </form>
+</div>
+
+<script>
+document.querySelectorAll(".auto-submit").forEach((input) => {
+  input.addEventListener("change", () => {
+    if (!input.files.length) return;
+    // 同一表单里另一个文件框是空的，提交前去掉，避免多出一个空项
+    input.form.querySelectorAll("input[type=file]").forEach((o) => { if (o !== input) o.disabled = true; });
+    input.form.classList.add("busy");
+    input.form.submit();
+  });
+});
+</script>
+{% endblock %}

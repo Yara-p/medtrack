@@ -1,0 +1,74 @@
+{# 一个项目的历史趋势：折线图 + 定性色块 + 明细表。trend 见 services/trends_db.py::item_trend。
+   说明页上整页一个（compact 为假）；指标追踪页每个展开的指标一个（compact 为真：不要标题，明细表直接展开）。 #}
+{% set dir_text = {"high": "偏高", "low": "偏低", "abnormal": "异常"} %}
+<section class="trend{% if compact %} trend-compact{% endif %}"{% if not compact %} aria-labelledby="trend-title"{% endif %}>
+  {% if not compact %}<h2 id="trend-title">{{ trend_member.name }}的历史结果<span class="muted trend-count">共 {{ trend.count }} 次</span></h2>{% endif %}
+
+  {% if trend.chart %}{% set pts = trend.chart.points %}{% set last = pts[-1] %}
+  {% if not compact %}<p class="muted trend-hint">每个点按当次检查单自己的参考范围着色。点一个点打开那份检查单。</p>{% endif %}
+  <div class="trend-chart" role="img"{% if compact %} data-noclick="1"{% endif %}
+       aria-label="{{ item.name_cn }}趋势折线图，{{ pts|length }} 个结果，最近一次 {{ last.date }} {{ last.label }} {{ trend.chart.unit }}{% if last.dir != 'none' %}（{{ dir_text[last.dir] }}）{% endif %}。数据见下方明细表。"></div>
+  <script type="application/json" class="trend-data">{{ trend.chart|tojson }}</script>
+  {# 图例（2026-11-19 简化）：底色和点同色，合成三项；空心、用药/事件只在图上有时才列出 #}
+  <ul class="trend-legend">
+    <li><span class="sw sw-high"><span class="dot dot-high"></span></span>偏高</li>
+    <li><span class="sw sw-normal"><span class="dot dot-normal"></span></span>正常</li>
+    <li><span class="sw sw-low"><span class="dot dot-low"></span></span>偏低</li>
+    {% if pts|selectattr("hollow")|list %}<li><span class="shape">○</span>区间结果</li>{% endif %}
+    {% if trend.chart.marks %}
+    {% set has_med = trend.chart.marks|selectattr("cls", "equalto", "med")|list %}
+    {% set has_event = trend.chart.marks|selectattr("cls", "equalto", "event")|list %}
+    <li class="trend-marks-toggle"><label><input type="checkbox" checked aria-label="在图上显示用药和事件">
+      {%- if has_med %}<span class="pill-ico" aria-hidden="true">💊</span>用药{% if trend.chart.marks|selectattr("stop")|list %}<small>（斜线=停药）</small>{% endif %}{% endif %}
+      {%- if has_event %}{% if has_med %} · {% endif %}<svg class="flag flag-event" viewBox="0 0 13 20" aria-hidden="true"><path d="M1 0V20M1.5 1.5L12 5.5L1.5 9.5Z"/></svg>事件{% endif %}</label></li>
+    {% endif %}
+  </ul>
+  <noscript><p class="muted">需要开启 JavaScript 才能显示趋势图，结果见下方明细。</p></noscript>
+  {% endif %}
+
+  {# 换算不到上图单位的结果（自己新增的单位等）：每种单位单独一张图，不和上图连成一条线 #}
+  {% for x in trend.extra or [] %}
+  <div class="trend-extra">
+    <h3 class="trend-sub">单位 {{ x.unit or "无" }} 的结果<span class="muted trend-count">{% if trend.chart %}换算不到 {{ trend.chart.unit }}，单独画{% endif %}</span></h3>
+    <div class="trend-chart" role="img"{% if compact %} data-noclick="1"{% endif %}
+         aria-label="{{ item.name_cn }}（{{ x.unit }}）趋势折线图，{{ x.points|length }} 个结果。数据见下方明细表。"></div>
+    <script type="application/json" class="trend-data">{{ x|tojson }}</script>
+  </div>
+  {% endfor %}
+
+  {% if trend.qual %}
+  <h3 class="trend-sub">定性结果</h3>
+  <ol class="qual-line">
+    {% for b in trend.qual %}
+    <li><a class="qual-block qual-{{ b.dir }}" href="/reports/{{ b.report_id }}"
+           title="{{ b.hospital }}{% if b.ref %} · 参考 {{ b.ref }}{% endif %}">
+      <span class="qual-val">{{ b.label }}{% if b.dir != 'none' %}<span class="visually-hidden">（{{ dir_text[b.dir] }}）</span>{% endif %}</span>
+      <span class="qual-date">{{ b.date }}</span></a></li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+
+  {# 说明页：历史表格直接显示（检查时间、指标、数值、参考范围、医院）；指标追踪页：可折叠，不重复指标名 #}
+  {% if compact %}<details class="trend-table" open><summary>全部结果明细</summary>
+  {% else %}<div class="trend-table"><h3 class="trend-sub">历史记录</h3>{% endif %}
+    <div class="table-scroll">
+      <table class="draft-table">
+        <thead><tr><th>检查时间</th>{% if not compact %}<th>指标</th>{% endif %}<th>数值</th><th>参考范围</th><th>医院</th><th></th></tr></thead>
+        <tbody>
+          {% for r, label, unit, hosp, why, ref in trend.table|reverse %}{% set d = r.flag if r.is_abnormal else "none" %}
+          <tr>
+            <td>{{ r.sampled_at.strftime("%Y-%m-%d") }}</td>
+            {% if not compact %}<td>{{ item.name_cn }}</td>{% endif %}
+            <td class="num{% if r.is_abnormal %} val-{{ d }}{% endif %}">{{ label }} {{ unit }}{% if r.is_abnormal %}<span class="ab ab-{{ d }}">{% if d == "high" %}↑{% elif d == "low" %}↓{% else %}异常{% endif %}</span>{% endif %}
+              {% if not compact and r.unit_raw and r.unit_raw != unit and r.value_std is not none %}<span class="muted raw-text">原文 {{ r.raw_value|replace("↑", "")|replace("↓", "") }} {{ r.unit_raw }}</span>{% endif %}
+              {% if why %}<span class="muted raw-text">{{ why }}</span>{% endif %}</td>
+            <td>{{ ref or "—" }}{% if not compact and ref and r.ref_text and ref != r.ref_text %}<span class="muted raw-text">原文 {{ r.ref_text }}{% if r.unit_raw %} {{ r.unit_raw }}{% endif %}</span>{% endif %}</td>
+            <td>{{ hosp }}</td>
+            <td><a class="text-link" href="/reports/{{ r.report_id }}">{{ "查看检验单" if compact else "检查单" }}</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% if compact %}</details>{% else %}</div>{% endif %}
+</section>

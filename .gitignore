@@ -1,0 +1,52 @@
+# Python and editor state
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.vscode/
+.idea/
+*.log
+.DS_Store
+
+# Local configuration and keys
+.env
+.env.*
+!.env.example
+certs/
+*.pem
+*.key
+*.pfx
+
+# Databases, SQLite sidecars and health records
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite*-*
+/data/*
+!data/categories.csv
+!data/imaging_measures.csv
+!data/imaging_sites.csv
+!data/imaging_terms.csv
+!data/item_dictionary.csv
+!data/item_explanations.csv
+!data/item_guidance.csv
+!data/typical_ranges.csv
+!data/unit_conversion.csv
+/uploads/*
+!/uploads/.gitkeep
+/uploads_bench/
+/backups/
+/tests/fixtures/private/
+*.pdf
+*.docx
+*.jpg
+*.jpeg
+*.heic
+*.png
+!/app/static/icons/*.png
+
+# Personal development notes
+/CLAUDE.md

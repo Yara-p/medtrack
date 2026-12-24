@@ -1,0 +1,16 @@
+{# 核对页：影像检查（B 超、CT、X 线、心电图…），每个检查一张卡片：检查名称、方式和部位、日期、所见和结论原文。
+   识别见 services/imaging.py；修改 / 删除 / 添加见 routers/imaging.py，每次整块重新渲染（#imaging-body）。 #}
+{% if exams or im_removed %}
+<section class="im-review" aria-labelledby="im-title">
+  <h2 id="im-title">影像检查（{{ exams|length }} 项）</h2>
+  <p class="muted rv-hint">所见和结论按报告原文读出，没有改动。{% if im_boxes.values()|select|list %}点一项，左边原图上会框出它的位置；{% endif %}有错字或漏字请点“修改”。</p>
+  {% for e in exams %}{% include "_imaging_card.html" %}{% endfor %}
+  <div id="im-new-slot"></div>
+  {% if im_removed %}<p class="muted">已删除 {{ im_removed }} 项{% if editable %}
+    <button type="button" class="link-btn" hx-post="/reports/{{ report.id }}/review/imaging/restore" hx-target="#imaging-body">撤销删除</button>{% endif %}。</p>{% endif %}
+  {% if editable %}
+  <button type="button" class="btn-secondary" hx-get="/reports/{{ report.id }}/review/imaging/new"
+          hx-target="#im-new-slot" hx-swap="innerHTML">添加漏掉的影像检查</button>
+  {% endif %}
+</section>
+{% endif %}

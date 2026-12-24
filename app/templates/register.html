@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}注册 · {{ app_name }}{% endblock %}
+{% block content %}
+<section class="auth">
+  <h1>注册账户</h1>
+  <p class="lede">一个账户可以管理全家人的检查单。</p>
+  {% if reg_mode == "closed" %}
+  <p class="form-error" role="alert">暂时不开放注册。需要账户的话，请联系网站的主人。</p>
+  {% else %}
+  <form method="post" action="/register" class="form">
+    {% if reg_mode == "invite" %}
+    <label class="field{% if errors.invite %} has-error{% endif %}">
+      <span>邀请码</span>
+      <input name="invite" autocomplete="off" autocapitalize="off" required>
+      {% if errors.invite %}<em>{{ errors.invite }}</em>{% else %}<small>向邀请你的家人要</small>{% endif %}
+    </label>
+    {% endif %}
+    <label class="field{% if errors.username %} has-error{% endif %}">
+      <span>用户名</span>
+      <input name="username" value="{{ username }}" autocomplete="username" required autofocus>
+      {% if errors.username %}<em>{{ errors.username }}</em>{% endif %}
+    </label>
+    <label class="field{% if errors.password %} has-error{% endif %}">
+      <span>密码</span>
+      <input name="password" type="password" autocomplete="new-password" minlength="6" required>
+      {% if errors.password %}<em>{{ errors.password }}</em>{% else %}<small>至少 6 位</small>{% endif %}
+    </label>
+    <label class="field{% if errors.confirm %} has-error{% endif %}">
+      <span>再次输入密码</span>
+      <input name="confirm" type="password" autocomplete="new-password" required>
+      {% if errors.confirm %}<em>{{ errors.confirm }}</em>{% endif %}
+    </label>
+    <button type="submit" class="btn-primary">注册</button>
+  </form>
+  {% endif %}
+  <p class="auth-switch">已有账户？<a href="/login">登录</a></p>
+</section>
+{% endblock %}

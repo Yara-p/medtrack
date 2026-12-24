@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ "编辑成员" if member_id else "添加成员" }} · {{ app_name }}{% endblock %}
+{% block content %}
+<a class="back" href="/members">返回家庭成员</a>
+<section class="auth">
+  <h1>{{ "编辑成员" if member_id else "添加成员" }}</h1>
+  <form method="post" action="{{ '/members/%d/edit' % member_id if member_id else '/members/new' }}" class="form">
+    <label class="field{% if errors.name %} has-error{% endif %}">
+      <span>姓名</span>
+      <input name="name" value="{{ form.name }}" maxlength="64" required autofocus>
+      {% if errors.name %}<em>{{ errors.name }}</em>{% else %}<small>与检查单上的姓名一致，用于自动归属报告</small>{% endif %}
+    </label>
+
+    <fieldset class="field{% if errors.gender %} has-error{% endif %}">
+      <legend>性别</legend>
+      <div class="radio-row">
+        <label><input type="radio" name="gender" value="male" {% if form.gender and form.gender.value == "male" %}checked{% endif %} required> 男</label>
+        <label><input type="radio" name="gender" value="female" {% if form.gender and form.gender.value == "female" %}checked{% endif %}> 女</label>
+      </div>
+      {% if errors.gender %}<em>{{ errors.gender }}</em>{% endif %}
+    </fieldset>
+
+    <label class="field{% if errors.birth_date %} has-error{% endif %}">
+      <span>出生日期</span>
+      <input name="birth_date" type="date" value="{{ form.birth_date.isoformat() if form.birth_date else '' }}"
+             max="{{ today.isoformat() }}">
+      {% if errors.birth_date %}<em>{{ errors.birth_date }}</em>{% else %}<small>选填，用于计算每次检查时的年龄</small>{% endif %}
+    </label>
+
+    <div class="field-pair" id="body-fields">
+      <label class="field{% if errors.height %} has-error{% endif %}">
+        <span>身高（cm）</span>
+        <input name="height" inputmode="decimal" value="{{ '%g'|format(form.height_cm) if form.height_cm is not none else '' }}" placeholder="如：165">
+        {% if errors.height %}<em>{{ errors.height }}</em>{% else %}<small>选填</small>{% endif %}
+      </label>
+      <label class="field{% if errors.weight %} has-error{% endif %}">
+        <span>体重（kg）</span>
+        <input name="weight" inputmode="decimal" value="{{ '%g'|format(form.weight_kg) if form.weight_kg is not none else '' }}" placeholder="如：60.5">
+        {% if errors.weight %}<em>{{ errors.weight }}</em>{% else %}<small>选填</small>{% endif %}
+      </label>
+    </div>
+    <p class="muted bmi-live" id="bmi-live" aria-live="polite"></p>
+    <p class="muted bmi-note">确认体检单时，如果上面印有身高、体重，会自动更新成最新一次的数值。</p>
+
+    <label class="field{% if errors.relation %} has-error{% endif %}">
+      <span>与{{ holder }}的关系</span>
+      <input name="relation" value="{{ form.relation }}" list="relations" maxlength="32" placeholder="如：母亲">
+      <datalist id="relations">{% for r in relations %}<option value="{{ r }}">{% endfor %}</datalist>
+      {% if errors.relation %}<em>{{ errors.relation }}</em>{% else %}<small>选填</small>{% endif %}
+    </label>
+
+    <button type="submit" class="btn-primary">{{ "保存修改" if member_id else "添加成员" }}</button>
+  </form>
+</section>
+<script>
+(function () {  // 输入身高体重时显示 BMI（中国成人标准，WS/T 428-2013）
+  var f = document.getElementById("body-fields"), out = document.getElementById("bmi-live");
+  function show() {
+    var h = parseFloat(f.querySelector("[name=height]").value), w = parseFloat(f.querySelector("[name=weight]").value);
+    if (!(h >= 30 && h <= 250 && w >= 2 && w <= 300)) { out.textContent = ""; return; }
+    var b = Math.round(w / Math.pow(h / 100, 2) * 10) / 10;
+    var c = b < 18.5 ? "偏瘦" : b < 24 ? "正常" : b < 28 ? "超重" : "肥胖";
+    out.textContent = "BMI " + b + "（" + c + "，成人标准）";
+  }
+  f.addEventListener("input", show); show();
+})();
+</script>
+{% endblock %}

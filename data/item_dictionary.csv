@@ -1,0 +1,175 @@
+﻿code,name_cn,abbr,std_unit,result_type,categories,context,high_is_normal,sort_order,aliases
+WBC,白细胞计数,WBC,10^9/L,numeric,blood_routine,,0,10,白细胞|白细胞数|白细胞总数|White Blood Cell|White Blood Cells|White Blood Cell Count|WBC Count|Leukocytes
+NEUT_PCT,中性粒细胞百分比,NEUT%,%,numeric,blood_routine,,0,20,"中性粒细胞比率|中性粒细胞百分率|中性粒细胞%|中性粒细胞比例|NE%|GRAN%|Neutrophil, Auto|Neutrophils|Neutrophil %|Neutrophils %"
+LYMPH_PCT,淋巴细胞百分比,LYMPH%,%,numeric,blood_routine,,0,30,"淋巴细胞比率|淋巴细胞百分率|淋巴细胞%|淋巴细胞比例|LY%|LYM%|Lymphocyte, Auto|Lymphocytes|Lymphocyte %|Lymphocytes %"
+MONO_PCT,单核细胞百分比,MONO%,%,numeric,blood_routine,,0,40,"单核细胞比率|单核细胞百分率|单核细胞%|单核细胞比例|MO%|Monocyte, Auto|Monocytes|Monocyte %|Monocytes %"
+EO_PCT,嗜酸性粒细胞百分比,EO%,%,numeric,blood_routine,,0,50,"嗜酸性粒细胞比率|嗜酸性粒细胞百分率|嗜酸性粒细胞%|嗜酸细胞%|嗜酸性粒细胞比例|EOS%|Eosinophil, Auto|Eosinophils|Eosinophil %|Eosinophils %"
+BASO_PCT,嗜碱性粒细胞百分比,BASO%,%,numeric,blood_routine,,0,60,"嗜碱性粒细胞比率|嗜碱性粒细胞百分率|嗜碱性粒细胞%|嗜碱细胞%|嗜碱性粒细胞比例|BA%|Basophil, Auto|Basophils|Basophil %|Basophils %"
+NEUT_ABS,中性粒细胞绝对值,NEUT#,10^9/L,numeric,blood_routine,,0,70,"中性粒细胞计数|中性粒细胞数|中性粒细胞#|NE#|GRAN#|Neutrophil, Auto Absolute Count|Absolute Neutrophils|Neutrophils Absolute|Absolute Neutrophil Count"
+LYMPH_ABS,淋巴细胞绝对值,LYMPH#,10^9/L,numeric,blood_routine,,0,80,"淋巴细胞计数|淋巴细胞数|淋巴细胞#|LY#|LYM#|Lymphocyte, Auto Absolute Count|Absolute Lymphocytes|Lymphocytes Absolute"
+MONO_ABS,单核细胞绝对值,MONO#,10^9/L,numeric,blood_routine,,0,90,"单核细胞计数|单核细胞数|单核细胞#|MO#|Monocyte, Auto Absolute Count|Absolute Monocytes|Monocytes Absolute"
+EO_ABS,嗜酸性粒细胞绝对值,EO#,10^9/L,numeric,blood_routine,,0,100,"嗜酸性粒细胞计数|嗜酸性粒细胞数|嗜酸性粒细胞#|嗜酸细胞#|EOS#|Eosinophil, Auto Absolute Count|Absolute Eosinophils|Eosinophils Absolute"
+BASO_ABS,嗜碱性粒细胞绝对值,BASO#,10^9/L,numeric,blood_routine,,0,110,"嗜碱性粒细胞计数|嗜碱性粒细胞数|嗜碱性粒细胞#|嗜碱细胞#|BA#|Basophil, Auto Absolute Count|Absolute Basophils|Basophils Absolute"
+RBC,红细胞计数,RBC,10^12/L,numeric,blood_routine,,0,120,红细胞|红细胞数|红细胞总数|Red Blood Cell|Red Blood Cells|Red Blood Cell Count|RBC Count|Erythrocytes
+HGB,血红蛋白,HGB,g/L,numeric,blood_routine,,0,130,血红蛋白浓度|血色素|HB|Hemoglobin|Haemoglobin
+HCT,红细胞压积,HCT,%,numeric,blood_routine,,0,140,红细胞比容|血细胞比容|PCV|红细胞比积|Hematocrit|Haematocrit
+MCV,平均红细胞体积,MCV,fL,numeric,blood_routine,,0,150,红细胞平均体积|Mean Corpuscular Volume
+MCH,平均红细胞血红蛋白含量,MCH,pg,numeric,blood_routine,,0,160,平均血红蛋白量|平均红细胞血红蛋白量|平均血红蛋白含量|Mean Corpuscular Hemoglobin
+MCHC,平均红细胞血红蛋白浓度,MCHC,g/L,numeric,blood_routine,,0,170,平均血红蛋白浓度|Mean Corpuscular Hemoglobin Concentration
+RDW_CV,红细胞分布宽度变异系数,RDW-CV,%,numeric,blood_routine,,0,180,红细胞体积分布宽度|红细胞分布宽度|红细胞分布宽度CV|RDW|Red Cell Distribution Width Coefficient of Var.|Red Cell Distribution Width CV|Red Cell Distribution Width
+RDW_SD,红细胞分布宽度标准差,RDW-SD,fL,numeric,blood_routine,,0,190,红细胞体积分布宽度SD|红细胞分布宽度SD|Red Cell Distribution Width Standard Deviation|Red Cell Distribution Width SD
+PLT,血小板计数,PLT,10^9/L,numeric,blood_routine,,0,200,血小板|血小板数|血小板总数|Platelet Count|Platelet|Platelets
+MPV,平均血小板体积,MPV,fL,numeric,blood_routine,,0,210,血小板平均体积|Mean Platelet Volume
+PDW,血小板分布宽度,PDW,%,numeric,blood_routine,,0,220,血小板体积分布宽度|Platelet Distribution Width
+PLTCRIT,血小板压积,PCT,%,numeric,blood_routine,,0,230,血小板比积|Plateletcrit
+P_LCR,大血小板比率,P-LCR,%,numeric,blood_routine,,0,240,大型血小板比率|大血小板比例|Platelet Large Cell Ratio
+U_SG,尿比重,SG,,numeric,urine_routine,urine,0,250,"比重|尿比密|Specific Gravity|Specific Gravity, Urine|Urine Specific Gravity"
+U_PH,尿酸碱度,pH,,numeric,urine_routine,urine,0,260,"酸碱度|尿pH|尿酸碱值|pH, Urine|Urine pH"
+U_PRO,尿蛋白,PRO,,qualitative,urine_routine,urine,0,270,"蛋白质|蛋白|尿蛋白定性|Protein|Protein, Urine|Protein, UA|Urine Protein"
+U_GLU,尿葡萄糖,GLU,,qualitative,urine_routine,urine,0,280,"葡萄糖|尿糖|Glucose|Glucose, Urine|Glucose, UA|Urine Glucose"
+U_KET,尿酮体,KET,,qualitative,urine_routine,urine,0,290,"酮体|Ketones|Ketones, Urine|Ketone"
+U_BIL,尿胆红素,BIL,,qualitative,urine_routine,urine,0,300,"胆红素|Bilirubin|Bilirubin, Urine|Bilirubin, UA"
+U_URO,尿胆原,URO,,qualitative,urine_routine,urine,0,310,"UBG|Urobilinogen|Urobilinogen, Urine"
+U_NIT,亚硝酸盐,NIT,,qualitative,urine_routine,urine,0,320,"尿亚硝酸盐|Nitrite|Nitrite, Urine"
+U_LEU,尿白细胞酯酶,LEU,,qualitative,urine_routine,urine,0,330,白细胞酯酶|白细胞(干化学)|Leukocyte Esterase|Leukocytes
+U_BLD,尿潜血,BLD,,qualitative,urine_routine,urine,0,340,"潜血|隐血|尿隐血|ERY|红细胞(干化学)|Blood|Blood, Urine|Occult Blood"
+U_RBC,尿红细胞,RBC,/μL,numeric,urine_routine,urine,0,350,"红细胞|镜检红细胞|红细胞(镜检)|尿红细胞计数|RBC, Urine|Red Blood Cells, Urine"
+U_WBC,尿白细胞,WBC,/μL,numeric,urine_routine,urine,0,360,"白细胞|镜检白细胞|白细胞(镜检)|尿白细胞计数|脓细胞|WBC, Urine|White Blood Cells, Urine"
+U_CAST,尿管型,CAST,/μL,numeric,urine_routine,urine,0,370,管型|病理管型|Casts
+S_OB,粪便隐血,OB,,qualitative,stool_routine,stool,0,380,"隐血|潜血|大便隐血|便潜血|大便潜血|FOB|隐血试验|Occult Blood|Fecal Occult Blood|Occult Blood, Fecal"
+S_WBC,粪便白细胞,WBC,/HP,text,stool_routine,stool,0,390,"白细胞|大便白细胞|Fecal Leukocytes|WBC, Stool"
+S_RBC,粪便红细胞,RBC,/HP,text,stool_routine,stool,0,400,"红细胞|大便红细胞|RBC, Stool"
+ALT,丙氨酸氨基转移酶,ALT,U/L,numeric,liver,,0,410,谷丙转氨酶|丙氨酸转氨酶|GPT|SGPT|Alanine Aminotransferase|ALT (SGPT)
+AST,天门冬氨酸氨基转移酶,AST,U/L,numeric,liver,,0,420,谷草转氨酶|天冬氨酸氨基转移酶|天冬氨酸转氨酶|GOT|SGOT|Aspartate Aminotransferase|AST (SGOT)
+AST_ALT,谷草/谷丙比值,AST/ALT,,numeric,liver,,0,430,谷草谷丙比值|谷草/谷丙|天门冬氨酸/丙氨酸氨基转移酶|AST/ALT Ratio
+GGT,γ-谷氨酰转移酶,GGT,U/L,numeric,liver,,0,440,谷氨酰转肽酶|γ-谷氨酰转肽酶|γ-GT|r-GT|谷氨酰转移酶|γ-谷氨酰基转移酶|Gamma-Glutamyl Transferase|GGTP
+ALP,碱性磷酸酶,ALP,U/L,numeric,liver,,0,450,AKP|Alkaline Phosphatase
+TBIL,总胆红素,TBIL,μmol/L,numeric,liver,,0,460,T-BIL|胆红素总量|血清总胆红素|Total Bilirubin|Bilirubin Total
+DBIL,直接胆红素,DBIL,μmol/L,numeric,liver,,0,470,结合胆红素|D-BIL|Direct Bilirubin|Bilirubin Direct
+IBIL,间接胆红素,IBIL,μmol/L,numeric,liver,,0,480,"非结合胆红素|I-BIL|Indirect Bilirubin|Bilirubin, Indirect"
+TP,总蛋白,TP,g/L,numeric,liver,,0,490,血清总蛋白|Protein Total|Total Protein
+ALB,白蛋白,ALB,g/L,numeric,liver,,0,500,清蛋白|血清白蛋白|Albumin Level|Albumin
+GLB,球蛋白,GLB,g/L,numeric,liver,,0,510,"GLO|Globulin|Globulin, Total"
+A_G,白球比,A/G,,numeric,liver,,0,520,白蛋白/球蛋白|白球比例|白球比值|A/G Ratio|Albumin/Globulin Ratio
+TBA,总胆汁酸,TBA,μmol/L,numeric,liver,,0,530,胆汁酸|Total Bile Acids|Bile Acids
+PA,前白蛋白,PA,mg/L,numeric,liver,,0,540,PAB|血清前白蛋白|Prealbumin
+CHE,胆碱酯酶,CHE,U/L,numeric,liver,,0,550,血清胆碱酯酶|Cholinesterase
+UREA,尿素,UREA,mmol/L,numeric,kidney,,0,560,尿素氮|BUN|血尿素|血尿素氮|Blood Urea Nitrogen (BUN)|Blood Urea Nitrogen|Urea Nitrogen
+CREA,肌酐,CREA,μmol/L,numeric,kidney,,0,570,"血肌酐|CR|SCr|CRE|血清肌酐|Creatinine|Creatinine, Blood|Creatinine, Serum|Creatinine Level"
+U_CREA,尿肌酐,UCr,μmol/L,numeric,kidney,urine,0,575,"尿肌酐测定|随机尿肌酐|肌酐|Creatinine|Creatinine, Urine|Urine Creatinine|Creatinine, Random Urine|Creatinine, Random, Urine|Creatinine Urine|UCr|U-Cr"
+UA,尿酸,UA,μmol/L,numeric,kidney,,0,580,"血尿酸|URIC|血清尿酸|Uric Acid|Uric Acid, Serum"
+CYSC,胱抑素C,CysC,mg/L,numeric,kidney,,0,590,胱抑素-C|半胱氨酸蛋白酶抑制剂C|Cys-C|Cystatin C
+EGFR,估算肾小球滤过率,eGFR,mL/min/1.73m²,numeric,kidney,,0,600,肾小球滤过率|GFR|估算的肾小球滤过率|Estimated GFR|Estimated GFR(CKD-EPI)|eGFR (CKD-EPI)
+B2MG,β2-微球蛋白,β2-MG,mg/L,numeric,kidney,,0,610,β2微球蛋白|B2M|BMG|β2-微球蛋白(血)|Beta-2 Microglobulin
+MALB,尿微量白蛋白,mALB,mg/L,numeric,kidney,,0,620,微量白蛋白|U-mALB|尿白蛋白|Albumin Level Urine Random|Microalbumin|Urine Albumin
+U_ACR,尿白蛋白/肌酐比值,UACR,mg/g,numeric,kidney,,0,630,"尿微量白蛋白/肌酐|尿白蛋白肌酐比|ACR|微量白蛋白/肌酐比值|尿微量白蛋白肌酐比值|Albumin/Creatinine Ratio|Microalbumin/Creatinine Ratio|Albumin/Creatinine Ratio, Urine|Microalbumin/Creatinine Ratio, Urine|Urine Albumin/Creatinine Ratio"
+TC,总胆固醇,TC,mmol/L,numeric,lipid,,0,640,胆固醇|CHOL|TCHO|T-CHO|血清总胆固醇|Cholesterol Total|Total Cholesterol|Cholesterol
+TG,甘油三酯,TG,mmol/L,numeric,lipid,,0,650,三酰甘油|TRIG|血清甘油三酯|Triglyceride|Triglycerides
+HDL_C,高密度脂蛋白胆固醇,HDL-C,mmol/L,numeric,lipid,,0,660,高密度脂蛋白|HDL|HDL-CH|好胆固醇|HDL Cholesterol
+LDL_C,低密度脂蛋白胆固醇,LDL-C,mmol/L,numeric,lipid,,0,670,低密度脂蛋白|LDL|LDL-CH|坏胆固醇|LDL Cholesterol|LDL Cholesterol Calculated
+APOA1,载脂蛋白A1,ApoA1,g/L,numeric,lipid,,0,680,载脂蛋白AI|载脂蛋白A-I|APO-A1|ApoAI|Apolipoprotein A1|Apolipoprotein A-I
+APOB,载脂蛋白B,ApoB,g/L,numeric,lipid,,0,690,载脂蛋白B100|APO-B|Apolipoprotein B
+LPA,脂蛋白(a),Lp(a),mg/L,numeric,lipid,,0,700,脂蛋白a|LP(A)|Lipoprotein (a)
+GLU,葡萄糖,GLU,mmol/L,numeric,glucose,,0,710,"血糖|空腹血糖|空腹葡萄糖|血清葡萄糖|空腹血清葡萄糖|FBG|FPG|Glucose|Glucose, Blood|Glucose Level"
+GLU_2H,餐后2小时血糖,2hPG,mmol/L,numeric,glucose,,0,720,"餐后两小时血糖|2小时血糖|2h血糖|糖耐量2小时|OGTT2h|PBG|餐后2h血糖|Glucose, 2 Hour|2-Hour Glucose"
+HBA1C,糖化血红蛋白,HbA1c,%,numeric,glucose,,0,730,糖化血红蛋白A1c|A1C|糖化血红蛋白HbA1c|Hemoglobin A1c|Glycated Hemoglobin
+INS,胰岛素,INS,mIU/L,numeric,glucose,,0,740,空腹胰岛素|FINS|Insulin
+CPEP,C肽,C-P,ng/mL,numeric,glucose,,0,750,C-肽|空腹C肽|C-Peptide|C肽(空腹)
+GA,糖化白蛋白,GA,%,numeric,glucose,,0,760,糖化白蛋白GA|GA%|Glycated Albumin
+K,钾,K,mmol/L,numeric,electrolyte,,0,770,血钾|K+|血清钾|Potassium|Potassium Level
+NA,钠,Na,mmol/L,numeric,electrolyte,,0,780,血钠|Na+|血清钠|Sodium|Sodium Level
+CL,氯,Cl,mmol/L,numeric,electrolyte,,0,790,血氯|Cl-|血清氯|Chloride|Chloride Level
+CA,钙,Ca,mmol/L,numeric,electrolyte,,0,800,"血钙|总钙|血清钙|Calcium|Calcium Level Total|Calcium, Total|Calcium Level"
+P,磷,P,mmol/L,numeric,electrolyte,,0,810,无机磷|血磷|PHOS|IP|血清磷|Phosphorus|Phosphate
+MG,镁,Mg,mmol/L,numeric,electrolyte,,0,820,血镁|血清镁|Magnesium
+CO2,二氧化碳结合力,CO2CP,mmol/L,numeric,electrolyte,,0,830,总二氧化碳|二氧化碳|CO2|TCO2|HCO3-|碳酸氢根|碳酸氢盐|Carbon Dioxide Level|Carbon Dioxide|Total CO2/Bicarbonate|Bicarbonate|Total CO2
+TSH,促甲状腺激素,TSH,mIU/L,numeric,thyroid,,0,840,促甲状腺素|超敏促甲状腺激素|sTSH|hTSH|s-TSH|促甲状腺激素(TSH)|TSH Reflex Order|Thyroid Stimulating Hormone
+FT3,游离三碘甲状腺原氨酸,FT3,pmol/L,numeric,thyroid,,0,850,"游离T3|游离三碘甲腺原氨酸|F-T3|Free T3|T3, Free|Free Triiodothyronine"
+FT4,游离甲状腺素,FT4,pmol/L,numeric,thyroid,,0,860,"游离T4|F-T4|游离四碘甲状腺原氨酸|Free T4|T4, Free|Free Thyroxine"
+TT3,总三碘甲状腺原氨酸,TT3,nmol/L,numeric,thyroid,,0,870,"总T3|三碘甲状腺原氨酸|三碘甲腺原氨酸|T3|T3, Total|Total T3|Triiodothyronine"
+TT4,总甲状腺素,TT4,nmol/L,numeric,thyroid,,0,880,"总T4|甲状腺素|T4|四碘甲状腺原氨酸|T4, Total|Total T4|Thyroxine"
+TPOAB,甲状腺过氧化物酶抗体,TPOAb,IU/mL,numeric,thyroid,,0,890,抗甲状腺过氧化物酶抗体|TPO-Ab|A-TPO|ATPO|抗TPO抗体|Thyroid Peroxidase Antibodies|TPO Antibodies
+TGAB,甲状腺球蛋白抗体,TGAb,IU/mL,numeric,thyroid,,0,900,抗甲状腺球蛋白抗体|TG-Ab|A-TG|ATG|抗TG抗体|Thyroglobulin Antibodies
+TGB,甲状腺球蛋白,TGB,ng/mL,numeric,thyroid,,0,910,hTG|血清甲状腺球蛋白|Thyroglobulin
+PT,凝血酶原时间,PT,s,numeric,coagulation,,0,920,凝血酶原时间(PT)|Prothrombin Time
+INR,国际标准化比值,INR,,numeric,coagulation,,0,930,国际标准化比率|PT-INR|International Normalized Ratio
+APTT,活化部分凝血活酶时间,APTT,s,numeric,coagulation,,0,940,部分凝血活酶时间|活化部分凝血活酶时间(APTT)|Partial Thromboplastin Time|Activated Partial Thromboplastin Time|PTT
+TT,凝血酶时间,TT,s,numeric,coagulation,,0,950,凝血酶时间(TT)|Thrombin Time
+FIB,纤维蛋白原,FIB,g/L,numeric,coagulation,,0,960,纤维蛋白原含量|Fg|Fibrinogen
+DD,D-二聚体,D-D,mg/L,numeric,coagulation,,0,970,D二聚体|D-Dimer|D-二聚体定量
+FDP,纤维蛋白(原)降解产物,FDP,mg/L,numeric,coagulation,,0,980,纤维蛋白降解产物|纤维蛋白原降解产物|Fibrin Degradation Products
+PTA,凝血酶原活动度,PTA,%,numeric,coagulation,,0,990,凝血酶原活动百分比|PT%|凝血酶原活动度(PTA)|Prothrombin Activity
+CK,肌酸激酶,CK,U/L,numeric,cardiac,,0,1000,"肌酸磷酸激酶|CPK|Creatine Kinase|CK, Total"
+CKMB,肌酸激酶同工酶,CK-MB,U/L,numeric,cardiac,,0,1010,肌酸激酶MB同工酶|CK-MB活性|肌酸激酶同工酶MB|CK-MB Mass
+CTNI,肌钙蛋白I,cTnI,ng/mL,numeric,cardiac,,0,1020,心肌肌钙蛋白I|TnI|Troponin I
+HS_CTNT,高敏肌钙蛋白T,hs-cTnT,ng/L,numeric,cardiac,,0,1030,"超敏肌钙蛋白T|高敏心肌肌钙蛋白T|hs-TnT|hsTnT|Troponin T, High Sensitivity"
+MYO,肌红蛋白,MYO,ng/mL,numeric,cardiac,,0,1040,MYOG|Myoglobin
+NT_PROBNP,N末端B型利钠肽原,NT-proBNP,pg/mL,numeric,cardiac,,0,1050,N末端脑钠肽前体|NTproBNP|氨基末端B型利钠肽前体|N端脑钠肽前体|N末端B型脑钠肽前体
+BNP,B型利钠肽,BNP,pg/mL,numeric,cardiac,,0,1060,B型钠尿肽|脑钠肽|B型脑钠肽|B-Type Natriuretic Peptide
+LDH,乳酸脱氢酶,LDH,U/L,numeric,cardiac,,0,1070,LD|血清乳酸脱氢酶|Lactate Dehydrogenase
+HBDH,α-羟丁酸脱氢酶,HBDH,U/L,numeric,cardiac,,0,1080,羟丁酸脱氢酶|α-HBDH|HBD|Hydroxybutyrate Dehydrogenase
+CRP,C反应蛋白,CRP,mg/L,numeric,inflammation,,0,1090,C-反应蛋白|全程C反应蛋白|C-Reactive Protein
+HS_CRP,超敏C反应蛋白,hs-CRP,mg/L,numeric,inflammation|cardiac,,0,1100,"高敏C反应蛋白|hsCRP|超敏C-反应蛋白|High Sensitivity CRP|C-Reactive Protein, High Sensitivity"
+PCT,降钙素原,PCT,ng/mL,numeric,inflammation,,0,1110,降钙素原检测|Procalcitonin
+ESR,红细胞沉降率,ESR,mm/h,numeric,inflammation,,0,1120,血沉|红细胞沉降速率|Sed Rate|Erythrocyte Sedimentation Rate
+IL6,白细胞介素-6,IL-6,pg/mL,numeric,inflammation,,0,1130,白细胞介素6|白介素6|白介素-6|Interleukin-6
+SAA,血清淀粉样蛋白A,SAA,mg/L,numeric,inflammation,,0,1140,淀粉样蛋白A|Serum Amyloid A
+AFP,甲胎蛋白,AFP,ng/mL,numeric,tumor_marker,,0,1150,"α-胎儿蛋白|α-FP|甲胎蛋白定量|Alpha-Fetoprotein|AFP, Tumor Marker"
+CEA,癌胚抗原,CEA,ng/mL,numeric,tumor_marker,,0,1160,癌胚抗原定量|Carcinoembryonic Antigen
+CA125,糖类抗原125,CA125,U/mL,numeric,tumor_marker,,0,1170,糖类抗原CA125|癌抗原125|CA-125|CA12-5|Cancer Antigen 125
+CA199,糖类抗原19-9,CA19-9,U/mL,numeric,tumor_marker,,0,1180,糖类抗原199|CA-199|CA19.9|糖类抗原CA19-9|Cancer Antigen 19-9
+CA153,糖类抗原15-3,CA15-3,U/mL,numeric,tumor_marker,,0,1190,糖类抗原153|CA-153|糖类抗原CA15-3|Cancer Antigen 15-3
+CA724,糖类抗原72-4,CA72-4,U/mL,numeric,tumor_marker,,0,1200,糖类抗原724|CA-724|糖类抗原CA72-4
+NSE,神经元特异性烯醇化酶,NSE,ng/mL,numeric,tumor_marker,,0,1210,神经元特异烯醇化酶|Neuron-Specific Enolase
+CYFRA211,细胞角蛋白19片段,CYFRA21-1,ng/mL,numeric,tumor_marker,,0,1220,细胞角蛋白19|细胞角蛋白19片段抗原21-1|CYFRA 21-1
+SCC,鳞状细胞癌抗原,SCC,ng/mL,numeric,tumor_marker,,0,1230,鳞癌抗原|SCCA|SCC-Ag|鳞状上皮细胞癌抗原|Squamous Cell Carcinoma Antigen
+TPSA,总前列腺特异性抗原,tPSA,ng/mL,numeric,tumor_marker,,0,1240,"前列腺特异性抗原|PSA|T-PSA|总PSA|PSA, Total|Prostate Specific Antigen"
+FPSA,游离前列腺特异性抗原,fPSA,ng/mL,numeric,tumor_marker,,0,1250,"F-PSA|游离PSA|PSA, Free"
+FPSA_RATIO,游离PSA/总PSA比值,fPSA/tPSA,%,numeric,tumor_marker,,0,1260,"游离PSA/总PSA|FPSA/TPSA|F/T|游离/总PSA比值|F/T PSA|PSA, % Free|% Free PSA"
+PROGRP,胃泌素释放肽前体,ProGRP,pg/mL,numeric,tumor_marker,,0,1270,胃泌素释放肽前体ProGRP|Pro-Gastrin-Releasing Peptide
+HBSAG,乙肝表面抗原,HBsAg,IU/mL,qualitative,infection,,0,1280,乙型肝炎表面抗原|乙肝表面抗原定量|Hepatitis B Surface Antigen
+HBSAB,乙肝表面抗体,HBsAb,mIU/mL,qualitative,infection,,1,1290,乙型肝炎表面抗体|抗-HBs|Anti-HBs|乙肝表面抗体定量|Hepatitis B Surface Antibody
+HBEAG,乙肝e抗原,HBeAg,,qualitative,infection,,0,1300,乙型肝炎e抗原|Hepatitis B e Antigen
+HBEAB,乙肝e抗体,HBeAb,,qualitative,infection,,0,1310,乙型肝炎e抗体|抗-HBe|Anti-HBe|Hepatitis B e Antibody
+HBCAB,乙肝核心抗体,HBcAb,,qualitative,infection,,0,1320,"乙型肝炎核心抗体|抗-HBc|Anti-HBc|Hepatitis B Core Antibody|Hepatitis B Core Antibody, Total"
+HBV_DNA,乙肝病毒DNA,HBV-DNA,IU/mL,numeric,infection,,0,1330,"乙型肝炎病毒DNA|HBV DNA定量|乙肝病毒DNA定量|乙型肝炎病毒DNA定量|HBV DNA, Quantitative"
+HCV_AB,丙肝抗体,HCV-Ab,,qualitative,infection,,0,1340,丙型肝炎抗体|丙型肝炎病毒抗体|抗-HCV|Anti-HCV|Hepatitis C Antibody
+HIV_AB,HIV抗体,HIV-Ab,,qualitative,infection,,0,1350,人类免疫缺陷病毒抗体|艾滋病病毒抗体|抗-HIV|HIV抗原抗体|HIV Ag/Ab|人类免疫缺陷病毒抗原抗体|HIV 1/2 Antigen/Antibody|HIV-1/2 Ag/Ab
+TP_AB,梅毒螺旋体抗体,TP-Ab,,qualitative,infection,,0,1360,梅毒抗体|抗梅毒螺旋体抗体|抗-TP|TPPA|梅毒特异性抗体|梅毒螺旋体特异性抗体|Treponema Pallidum Antibody|Syphilis Antibody
+FSH,卵泡刺激素,FSH,mIU/mL,numeric,hormone,,0,1370,促卵泡生成素|促卵泡激素|促卵泡成熟激素|Follicle Stimulating Hormone
+LH,黄体生成素,LH,mIU/mL,numeric,hormone,,0,1380,促黄体生成素|黄体生成激素|Luteinizing Hormone
+E2,雌二醇,E2,pg/mL,numeric,hormone,,0,1390,血清雌二醇|Estradiol|Total Estradiol
+PRL,催乳素,PRL,ng/mL,numeric,hormone,,0,1400,泌乳素|血清催乳素|Prolactin
+PROG,孕酮,PROG,ng/mL,numeric,hormone,,0,1410,黄体酮|P4|PRGE|Progesterone|Progesterone Level
+TESTO,睾酮,TESTO,nmol/L,numeric,hormone,,0,1420,总睾酮|睾丸酮|TESTOSTERONE|TSTO|Testosterone Total|Total Testosterone
+COR,皮质醇,COR,nmol/L,numeric,hormone,,0,1430,血皮质醇|CORT|血清皮质醇|Cortisol
+PTH,甲状旁腺激素,PTH,pg/mL,numeric,hormone|electrolyte,,0,1440,甲状旁腺素|全段甲状旁腺激素|iPTH|Parathyroid Hormone PTH|Parathyroid Hormone|PTH Intact
+BHCG,人绒毛膜促性腺激素,β-hCG,mIU/mL,numeric,hormone,,0,1450,"绒毛膜促性腺激素|β-HCG|HCG|β人绒毛膜促性腺激素|血HCG|人绒毛膜促性腺激素β亚单位|hCG, Quantitative|Beta hCG"
+VITD,25-羟基维生素D,25(OH)D,ng/mL,numeric,vitamin_mineral,,0,1460,"25羟基维生素D|25-羟维生素D|维生素D|25-OH-VD|25-OH-D|25-OHD|总25羟基维生素D|VD|25-OH Vitamin D Total|Vitamin D, 25-Hydroxy|25-Hydroxyvitamin D"
+VB12,维生素B12,VitB12,pg/mL,numeric,vitamin_mineral,,0,1470,维生素B₁₂|B12|钴胺素|血清维生素B12|Vitamin B12 Level|Vitamin B12
+FOLATE,叶酸,FOL,ng/mL,numeric,vitamin_mineral,,0,1480,血清叶酸|FA|Folate Level|Folate|Folic Acid
+FERRITIN,铁蛋白,FER,ng/mL,numeric,vitamin_mineral|tumor_marker,,0,1490,血清铁蛋白|FERR|SF|Ferritin|Ferritin Level
+FE,血清铁,Fe,μmol/L,numeric,vitamin_mineral,,0,1500,"铁|SI|血清铁(Fe)|Iron Level|Iron|Iron, Serum"
+TIBC,总铁结合力,TIBC,μmol/L,numeric,vitamin_mineral,,0,1510,血清总铁结合力|Total Iron Binding Capacity
+UIBC,未饱和铁结合力,UIBC,μmol/L,numeric,vitamin_mineral,,0,1512,"不饱和铁结合力|血清未饱和铁结合力|Unsaturated Iron Binding Capacity|Unsaturated Iron-Binding Capacity|UIBC, Serum"
+TSAT,转铁蛋白饱和度,TSAT,%,numeric,vitamin_mineral,,0,1514,"铁饱和度|血清铁饱和度|转铁蛋白饱和度(TS)|% Sat|Iron Saturation|Transferrin Saturation|Iron Saturation %|Iron % Saturation|% Transferrin Saturation"
+ZN,锌,Zn,μmol/L,numeric,vitamin_mineral,,0,1520,血锌|血清锌|Zinc
+HCY,同型半胱氨酸,HCY,μmol/L,numeric,cardiac|vitamin_mineral,,0,1530,血同型半胱氨酸|Hcy|血浆同型半胱氨酸|Homocysteine
+AMY,淀粉酶,AMY,U/L,numeric,other,,0,1540,血淀粉酶|血清淀粉酶|AMS|Amylase
+LPS,脂肪酶,LPS,U/L,numeric,other,,0,1550,血脂肪酶|LIP|LIPA|血清脂肪酶|Lipase
+RF,类风湿因子,RF,IU/mL,numeric,other,,0,1560,类风湿因子定量|Rheumatoid Factor
+ASO,抗链球菌溶血素O,ASO,IU/mL,numeric,other,,0,1570,抗链O|抗O|抗链球菌溶血素O定量|Antistreptolysin O
+GLU_RANDOM,随机血糖,RBG,mmol/L,numeric,glucose,,0,715,随机葡萄糖|随机血浆葡萄糖|RPG|Random Glucose
+GLU_1H,餐后1小时血糖,1hPG,mmol/L,numeric,glucose,,0,718,"餐后一小时血糖|1小时血糖|1h血糖|糖耐量1小时|OGTT1h|餐后1h血糖|Glucose, 1 Hour|1-Hour Glucose"
+NON_HDL_C,非高密度脂蛋白胆固醇,non-HDL-C,mmol/L,numeric,lipid,,0,675,非HDL-C|非HDL胆固醇|非高密度脂蛋白|non-HDL|非HDL|Non-HDL Cholesterol
+PGI,胃蛋白酶原I,PGI,ng/mL,numeric,tumor_marker,,0,1275,胃蛋白酶原Ⅰ|PG I|PG1|胃蛋白酶原1|Pepsinogen I
+PGII,胃蛋白酶原II,PGII,ng/mL,numeric,tumor_marker,,0,1276,胃蛋白酶原Ⅱ|PG II|PG2|胃蛋白酶原2|Pepsinogen II
+PGR,胃蛋白酶原I/II比值,PGR,,numeric,tumor_marker,,0,1277,PGI/PGII|PGI/PGⅡ|PG I/II|胃蛋白酶原比值|胃蛋白酶原Ⅰ/Ⅱ比值|Pepsinogen I/II Ratio
+HP,幽门螺杆菌,Hp,,qualitative,infection,,0,1455,幽门螺旋杆菌|幽门螺杆菌检测|幽门螺杆菌抗体|Hp抗体|Helicobacter Pylori|H. Pylori Antibody
+NH3,血氨,NH3,μmol/L,numeric,liver,,0,555,血浆氨|AMM|Ammonia
+HEIGHT,身高,,cm,numeric,body,,0,1,身长|Height
+WEIGHT,体重,,kg,numeric,body,,0,2,体质量|Weight
+BMI,体重指数,BMI,kg/m²,numeric,body,,0,3,体质指数|身体质量指数|体重指数(BMI)|BMI指数|Body Mass Index
+NRBC_PCT,有核红细胞百分比,NRBC%,%,numeric,blood_routine,,0,245,有核红细胞|有核红细胞比例|有核红细胞百分率|有核红细胞%|NRBC|NRBC %|Nucleated RBC|Nucleated RBCs|Nucleated RBC %|Nucleated Red Blood Cells|Nucleated Red Cell Count|Auto Nucleated Red Cell Count|NRBC per 100 WBC
+NRBC_ABS,有核红细胞绝对值,NRBC#,10^9/L,numeric,blood_routine,,0,246,"有核红细胞计数|有核红细胞数|有核红细胞#|NRBC Absolute|Absolute NRBC|Absolute Nucleated RBC|Nucleated RBC Absolute|Nucleated RBC, Absolute|NRBC, Absolute|Nucleated RBC Abs"
+VLDL_C,极低密度脂蛋白胆固醇,VLDL-C,mmol/L,numeric,lipid,,0,678,极低密度脂蛋白|VLDL|VLDL Cholesterol|VLDL Cholesterol Cal|VLDL Cholesterol Calc|VLDL Cholesterol Calculated|VLDL Chol Cal|VLDL Chol Calc|VLDL-Cholesterol|Very Low Density Lipoprotein|Very Low Density Lipoprotein Cholesterol|Very Low Density Lipoprotein Cholesterol Calculated

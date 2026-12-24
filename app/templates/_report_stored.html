@@ -1,0 +1,50 @@
+{# 已入库的检查单：先异常指标，再全部指标（来自 TestResult）。stored_rows = [(TestResult, TestItemMaster)]
+   删除在检查单列表每一行右侧；“修改这份检查单”按钮（/reports/{id}/unstore → 核对页）、折叠的原图和用药卡片（最下面）在 report_detail.html。
+   入库说明（新建了项目、相同未重复保存等）不显示（2026-11-21 用户要求），仍存在 draft_json["stored"]。 #}
+{% if stored_rows or not imaging_rows %}{# 只有影像检查（B 超单等）的检查单：不显示空的指标表 #}
+{% if imaging_rows %}<h2 class="rv-part-title">化验结果（{{ stored_rows|length }} 项）</h2>{% endif %}
+{% set abn = stored_rows|selectattr("0.is_abnormal")|list %}
+{% from "_fav_star.html" import star %}
+{% set here = "/reports/" ~ report.id %}
+<p class="stored-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg>点击指标进行追踪{% if report.member_id %}，点 ☆ 收藏常看的指标{% endif %}</p>
+<section class="rv-abnormal" aria-labelledby="ab-title">
+  <h2 id="ab-title">异常指标（{{ abn|length }} 项）</h2>
+  {% if abn %}
+  <ul class="rv-ab-list">
+    {% for r, it in abn %}{% set dir = r.flag.value %}
+    <li><a class="item-link" href="/items/{{ it.code }}{% if report.member_id %}?member={{ report.member_id }}{% endif %}">{{ base_names.get(it.id, it.name_cn) }}</a>
+      <span class="num">{{ r.raw_value|replace("↑", "")|replace("↓", "") }} {{ r.unit_raw or "" }}</span>
+      <span class="ab ab-{{ dir }}">{% if dir == "high" %}↑ 偏高{% elif dir == "low" %}↓ 偏低{% else %}异常{% endif %}</span>
+      <span class="muted">参考 {{ r.ref_text or "—" }}</span>
+      {% if report.member_id %}{{ star(it.code, base_names.get(it.id, it.name_cn), report.member_id, it.code in fav_codes, here) }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">按参考范围判断，没有异常指标。</p>{% endif %}
+</section>
+
+<h2 class="stored-all-title">全部指标</h2>
+<div class="table-scroll">
+  <table class="draft-table">
+    <caption class="visually-hidden">全部指标</caption>
+    <thead><tr><th>项目</th><th>结果</th><th>单位</th><th>参考范围</th>{% if report.member_id %}<th class="fav-col"><span class="visually-hidden">收藏</span></th>{% endif %}</tr></thead>
+    <tbody>
+      {% for r, it in stored_rows %}{% set dir = r.flag.value %}
+      <tr>
+        <td><a class="item-link" href="/items/{{ it.code }}{% if report.member_id %}?member={{ report.member_id }}{% endif %}">{{ base_names.get(it.id, it.name_cn) }}</a></td>
+        <td class="num">{{ r.raw_value|replace("↑", "")|replace("↓", "") }}{% if r.is_abnormal %}<span class="ab ab-{{ dir }}">{% if dir == "high" %}↑{% elif dir == "low" %}↓{% else %}异常{% endif %}</span>{% endif %}</td>
+        <td>{{ r.unit_raw or "" }}</td>
+        <td>{{ r.ref_text or "" }}</td>
+        {% if report.member_id %}<td class="fav-col">{{ star(it.code, base_names.get(it.id, it.name_cn), report.member_id, it.code in fav_codes, here) }}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="muted">共上传 {{ stored_rows|length }} 项{% if report.confirmed_at %}，确认于 {{ report.confirmed_at|localtime }}{% endif %}。</p>
+{% endif %}
+{% if imaging_rows %}
+<h2 class="stored-all-title">影像检查（{{ imaging_rows|length }} 项）</h2>
+{% set im_list, im_link, im_hospital = imaging_rows, False, False %}
+{% include "_imaging_list.html" %}
+<p class="muted">{% if not stored_rows and report.confirmed_at %}确认于 {{ report.confirmed_at|localtime }}。{% endif %}{% if report.member_id %}<a class="text-link" href="/imaging?member={{ report.member_id }}">查看全部影像报告</a>{% endif %}</p>
+{% endif %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}录入前检查 · {{ app_name }}{% endblock %}
+{% block content %}
+<a class="back" href="/reports/{{ report.id }}/review">返回核对</a>
+<div class="page-head">
+  <h1 class="page-title">录入前检查</h1>
+</div>
+<p class="muted">{{ member.name if member else "" }} · 采样日期 {{ prep.sampled_at.date().isoformat() }}</p>
+
+{% if prep.all_same %}
+<div class="notice notice-error" role="alert">
+  <p>这份检查单已经录入过了，{{ prep.rows|length }} 项结果都相同{% set ids = prep.same|map(attribute="existing")|sum(start=[])|map(attribute="report_id")|unique|list %}{% if ids %}（{% for i in ids %}<a class="text-link" href="/reports/{{ i }}">检查单 #{{ i }}</a>{% if not loop.last %}、{% endif %}{% endfor %}）{% endif %}，可能是重复上传。</p>
+</div>
+{% endif %}
+
+<form id="store-del" method="post" action="/reports/{{ report.id }}/delete" data-danger="删除这份检查单？" hidden></form>
+
+<form method="post" action="/reports/{{ report.id }}/review/store">
+  {% if prep.conflicts %}
+  <section class="rv-needs" aria-labelledby="conf-title">
+    <h2 id="conf-title">同一天结果不同（{{ prep.conflicts|length }} 项）</h2>
+    <p class="muted">可能是当天复查，也可能是某一份识别或录入有误。请对照原图选择：</p>
+    <ul class="rv-ab-list">
+      {% for d in prep.conflicts %}
+      <li>
+        <div>
+          <strong>{{ d.row.item_name }}</strong>：这次 <span class="num">{{ d.row.raw_value }} {{ d.row.unit_raw or "" }}</span>；
+          已有
+          {% for e in d.existing %}<span class="num">{{ e.raw_value }} {{ e.unit_raw or "" }}</span>（<a class="text-link" href="/reports/{{ e.report_id }}" target="_blank" rel="noopener">检查单 #{{ e.report_id }}</a>）{% if not loop.last %}、{% endif %}{% endfor %}
+          {% for e in d.earlier %}{% if d.existing or not loop.first %}、{% endif %}<span class="num">{{ e.raw_value }} {{ e.unit_raw or "" }}</span>（这份检查单的另一行）{% endfor %}
+        </div>
+        <div class="radio-row" role="radiogroup" aria-label="{{ d.row.item_name }}">
+          <label><input type="radio" name="c_{{ d.row.draft_item_id }}" value="{{ keep }}" checked> 都保留</label>
+          {% if d.can_replace %}<label><input type="radio" name="c_{{ d.row.draft_item_id }}" value="{{ replace }}"> 用这次的替换已有的</label>{% endif %}
+          <label><input type="radio" name="c_{{ d.row.draft_item_id }}" value="{{ skip }}"> 这次的不入库</label>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if prep.same and not prep.all_same %}
+  <section class="rv-abnormal" aria-labelledby="same-title">
+    <h2 id="same-title">重复的相同结果（{{ prep.same|length }} 项，只保存一次）</h2>
+    <ul class="rv-ab-list">
+      {% for d in prep.same %}
+      <li>{{ d.row.item_name }} <span class="num">{{ d.row.raw_value }} {{ d.row.unit_raw or "" }}</span>
+        <span class="muted">{% if d.existing %}检查单 #{{ d.existing[0].report_id }}{% else %}这份检查单的另一行{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <div class="action-bar">
+    {% if not prep.all_same %}<button type="submit" class="btn-primary">确认录入</button>{% endif %}
+    <a class="btn-secondary" href="/reports/{{ report.id }}/review">返回修改</a>
+    <button type="submit" form="store-del" class="btn-quiet danger">删除检查单</button>
+  </div>
+</form>
+{% endblock %}

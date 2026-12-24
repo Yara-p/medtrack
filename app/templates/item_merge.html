@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}合并指标 · {{ app_name }}{% endblock %}
+{% block content %}
+{% set mq = ("&member=" ~ member) if member else "" %}
+<a class="back" href="/items/{{ item.code }}{% if member %}?member={{ member }}{% endif %}">返回{{ item.name_cn }}</a>
+<h1>把「{{ item.name_cn }}」合并到其他指标</h1>
+<p class="muted">这个指标是上传检查单时自动新建的，共 {{ count }} 条结果{% if raw_names %}，报告上写作：{{ raw_names|join("、") }}{% endif %}。
+  如果它和另一个指标其实是同一个检查，合并后两者的结果会画在同一张图里。</p>
+
+{% if not target %}
+<section class="merge-box">
+  <h2>可以合并到</h2>
+  {% if cands %}
+  <ul class="merge-list">
+    {% for t, c in cands %}
+    <li><a class="text-link" href="/items/{{ item.code }}/merge?to={{ t.code }}{{ mq }}">{{ t.name_cn }}</a>
+      {% if t.std_unit %}<span class="muted">单位 {{ t.std_unit }}</span>{% endif %}
+      {% if t.is_custom %}<span class="tag">自动新建</span>{% endif %}
+      <span class="muted merge-why">（{{ c.evidence|join("；") }}）</span></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>没有找到能确定是同一个检查的指标。为了不把不同的检查混在一起，暂时不能合并。</p>
+  {% endif %}
+</section>
+
+<section class="merge-box">
+  <h2>在列表里找</h2>
+  <p class="muted">选一个指标后会先检查单位能不能换算、是不是同一个检查，不合适会说明原因。</p>
+  <form method="get" action="/items/{{ item.code }}/merge" class="merge-pick">
+    {% if member %}<input type="hidden" name="member" value="{{ member }}">{% endif %}
+    <select name="to" required aria-label="选择目标指标">
+      <option value="">选择指标…</option>
+      {% for t in all_targets %}<option value="{{ t.code }}">{{ t.name_cn }}{% if t.std_unit %}（{{ t.std_unit }}）{% endif %}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn-secondary">检查能否合并</button>
+  </form>
+  {% if bad_to %}<p class="notice notice-error">没有这个指标。</p>{% endif %}
+</section>
+
+{% else %}
+<section class="merge-box">
+  <h2>合并到「{{ target.name_cn }}」{% if target.std_unit %}<span class="muted">（单位 {{ target.std_unit }}）</span>{% endif %}</h2>
+  {% if chk.ok %}
+  <p class="merge-ok">可以合并。依据：{{ chk.evidence|join("；") }}。</p>
+  {% else %}
+  <div class="notice notice-error" role="alert"><p><strong>不能合并：</strong></p>
+    <ul>{% for b in chk.blocks %}<li>{{ b }}</li>{% endfor %}</ul></div>
+  {% endif %}
+
+  {% if chk.lines %}
+  <div class="table-scroll">
+    <table class="draft-table">
+      <thead><tr><th>日期</th><th>报告上的结果</th><th>合并后</th><th>参考范围（合并后）</th><th>医院</th></tr></thead>
+      <tbody>
+      {% for ln in chk.lines %}{% set r = ln.result %}
+        <tr>
+          <td>{{ r.day }}</td>
+          <td>{{ r.raw_value }} {{ r.unit }}</td>
+          <td>{% if ln.value is not none %}{{ "%g"|format(ln.value|round(4)) }} {{ target.std_unit }}{% else %}{{ r.raw_value }}{% endif %}
+            {% if ln.converted %}<span class="muted raw-text">按单位表换算</span>{% endif %}</td>
+          <td>{% if ln.ref_low is not none and ln.ref_high is not none %}{{ "%g"|format(ln.ref_low|round(4)) }}-{{ "%g"|format(ln.ref_high|round(4)) }}
+            {%- elif ln.ref_high is not none %}≤{{ "%g"|format(ln.ref_high|round(4)) }}
+            {%- elif ln.ref_low is not none %}≥{{ "%g"|format(ln.ref_low|round(4)) }}{% else %}—{% endif %}
+            {% if r.ref_text %}<span class="muted raw-text">报告印 {{ r.ref_text }}</span>{% endif %}</td>
+          <td>{{ r.hospital or "—" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if chk.ok %}
+  <p class="muted">合并后：结果移到「{{ target.name_cn }}」（报告原文、原单位、印的参考范围都保留，是否异常仍按当次报告的参考范围）；
+    「{{ item.name_cn }}」连同它的 AI 说明一起删除；报告上的写法会记住，以后上传直接对到「{{ target.name_cn }}」。合并后不能撤销。</p>
+  <form method="post" action="/items/{{ item.code }}/merge" class="merge-confirm"
+        data-danger="把「{{ item.name_cn }}」合并到「{{ target.name_cn }}」？"
+        data-danger-note="{{ count }} 条结果会移过去，「{{ item.name_cn }}」会被删除。"
+        data-danger-ok="合并" data-danger-final="合并后不能撤销，确定吗？" data-danger-final-ok="确认合并">
+    <input type="hidden" name="to" value="{{ target.code }}">
+    <input type="hidden" name="member" value="{{ member }}">
+    <button type="submit" class="btn-primary">确认合并</button>
+    <a class="text-link" href="/items/{{ item.code }}/merge{% if member %}?member={{ member }}{% endif %}">换一个指标</a>
+  </form>
+  {% else %}
+  <p><a class="text-link" href="/items/{{ item.code }}/merge{% if member %}?member={{ member }}{% endif %}">换一个指标</a></p>
+  {% endif %}
+</section>
+{% endif %}
+
+<style>
+  .merge-box { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 16px; margin: 16px 0; }
+  .merge-box h2 { font-size: 17px; margin: 0 0 10px; }
+  .merge-list { list-style: none; padding: 0; margin: 0; }
+  .merge-list li { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .merge-list li:last-child { border-bottom: 0; }
+  .merge-list a { font-weight: 600; min-height: 44px; }
+  .merge-why { font-size: 13px; }
+  .merge-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .merge-pick select { flex: 1 1 220px; min-height: 44px; font-size: 16px; }
+  .merge-ok { color: var(--accent); font-weight: 600; }
+  .merge-confirm { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 12px; }
+</style>
+{% endblock %}

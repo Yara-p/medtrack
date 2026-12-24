@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ "修改录入内容" if report else "手动录入" }} · {{ app_name }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ '/reports/%d' % report.id if report else '/upload' }}">返回</a>
+<section class="manual">
+  <h1 class="page-title">{{ "修改录入内容" if report else "手动录入化验数据" }}</h1>
+  <p class="lede">没有照片或 PDF 时，可以照着化验单手动填写。</p>
+  {% if not members %}
+  <p class="notice">还没有家庭成员。请先<a href="/members/new">添加家庭成员</a>，再录入化验数据。</p>
+  {% else %}
+  {% if errors.form %}<p class="form-error" role="alert">{{ errors.form }}</p>{% endif %}
+  {% if errors.rows %}<p class="form-error" role="alert">有 {{ errors.rows|length }} 行需要修改，见下方标红的项目</p>{% endif %}
+
+  <form method="post" action="{{ '/reports/%d/manual' % report.id if report else '/reports/manual' }}" class="form" id="manual-form">
+    <div class="manual-meta">
+      {# 每栏固定四排：标题 / 说明（小字，在框上方）/ 填写框 / 错误；桌面上三栏用 subgrid 对齐 #}
+      {% set member_ids = members|map(attribute="id")|map("string")|list %}
+      <label class="field{% if errors.member %} has-error{% endif %}">
+        <span>患者姓名</span>
+        <select name="member_id" required>
+          {% if form.member_id not in member_ids %}<option value="" selected disabled>请选择</option>{% endif %}
+          {% for m in members %}<option value="{{ m.id }}" {% if form.member_id == m.id|string %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+        </select>
+        {% if errors.member %}<em>{{ errors.member }}</em>{% endif %}
+      </label>
+      <label class="field{% if errors.sampled_at %} has-error{% endif %}">
+        <span>采样日期</span>
+        <small>化验单上的采样/采集/检验日期；没有就填报告日期</small>
+        <input name="sampled_date" type="date" value="{{ form.sampled_date }}" max="{{ today.isoformat() }}" required>
+        {% if errors.sampled_at %}<em>{{ errors.sampled_at }}</em>{% endif %}
+      </label>
+      <label class="field{% if errors.hospital %} has-error{% endif %}">
+        <span>医院</span>
+        <small>选填</small>
+        <input name="hospital" value="{{ form.hospital }}" maxlength="128">
+        {% if errors.hospital %}<em>{{ errors.hospital }}</em>{% endif %}
+      </label>
+    </div>
+
+    <h2 class="manual-h">检验项目</h2>
+    <ol class="manual-rows" id="manual-rows">
+      {% for r in rows %}
+      {% set err = (errors.rows or {}).get(loop.index0) %}
+      <li class="manual-row sg-scope{% if err %} has-error{% endif %}">
+        <div class="field mr-name">
+          <label><span>项目名称</span>
+            <input name="name" data-sg="name" value="{{ r.name }}" maxlength="64" autocomplete="off" role="combobox"
+                   aria-autocomplete="list" aria-expanded="false"></label>
+          <ul class="mr-suggest" role="listbox" hidden></ul>
+        </div>
+        <label class="field mr-value"><span>结果</span>
+          <input name="value" value="{{ r.value }}" maxlength="32" autocomplete="off"></label>
+        <label class="field mr-unit"><span>单位</span>
+          <input name="unit" data-sg="unit" value="{{ r.unit }}" list="unit-names" maxlength="32" autocomplete="off"></label>
+        <div class="field mr-ref">
+          <label><span>参考范围</span>
+            <input name="ref" data-sg="ref" value="{{ r.ref }}" maxlength="64" autocomplete="off"></label>
+          <button type="button" class="mr-typical" hidden></button>
+        </div>
+        <label class="field mr-sample"><span>标本</span>
+          <select name="sample_type" data-sg="sample">
+            {% for k, label in sample_types.items() %}<option value="{{ k }}" {% if r.sample_type == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select></label>
+        <button type="button" class="btn-quiet danger mr-del" hidden>删除此行</button>
+        {% if err %}<em class="mr-error">{{ err }}</em>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    <button type="button" class="btn-secondary" id="add-row" hidden>添加项目</button>
+
+    <script type="application/json" id="item-catalog">{{ catalog|tojson }}</script>
+    <datalist id="unit-names">{% for u in unit_options %}<option value="{{ u }}">{% endfor %}</datalist>
+
+    <button type="submit" class="btn-primary">{{ "保存修改" if report else "保存" }}</button>
+  </form>
+  {% endif %}
+</section>
+{% if members %}
+
+<script>
+(() => {
+  const list = document.getElementById("manual-rows");
+  const add = document.getElementById("add-row");
+  add.hidden = false;
+  list.querySelectorAll(".mr-del").forEach((b) => { b.hidden = false; });
+  add.addEventListener("click", () => {
+    const row = list.lastElementChild.cloneNode(true);
+    row.classList.remove("has-error");
+    row.querySelector(".mr-error")?.remove();
+    row.querySelector(".mr-typical").hidden = true;
+    row.querySelector(".mr-suggest").hidden = true;
+    row.querySelectorAll("input").forEach((i) => { i.value = ""; });
+    row.querySelector("select").value = "blood";
+    list.append(row);
+    row.querySelector("input").focus();
+  });
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest(".mr-del");
+    if (!b) return;
+    const row = b.closest("li");
+    if (list.children.length > 1) row.remove();
+    else row.querySelectorAll("input").forEach((i) => { i.value = ""; });
+  });
+})();
+</script>
+<script src="{{ url_for('static', path='item_suggest.js') }}"></script>
+{% endif %}
+{% endblock %}

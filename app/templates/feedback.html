@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}意见反馈 · {{ app_name }}{% endblock %}
+{% block content %}
+<section class="feedback">
+  <h1 class="page-title">意见反馈</h1>
+  {% if sent %}
+  <p class="lede" role="status">谢谢你抽空留言，每条反馈我都会认真看！</p>
+  {% else %}
+  <p class="lede">谢谢你抽空留言，每条反馈我都会认真看。</p>
+  {% if errors.form %}<p class="form-error" role="alert">{{ errors.form }}</p>{% endif %}
+
+  <form method="post" action="/feedback" class="form">
+    <fieldset class="choice-set">
+      <legend>最喜欢的功能 <small>可多选</small></legend>
+      <div class="choice-grid">
+        {% for code, label in features.items() %}
+        <label><input type="checkbox" name="favorites" value="{{ code }}" {% if code in form.favorites %}checked{% endif %}> {{ label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="choice-set">
+      <legend>需要改进的功能 <small>可多选</small></legend>
+      <div class="choice-grid">
+        {% for code, label in improve_options.items() %}
+        <label><input type="checkbox" name="improvements" value="{{ code }}" {% if code in form.improvements %}checked{% endif %}> {{ label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <label class="field{% if errors.message %} has-error{% endif %}">
+      <span>详细描述</span>
+      <small>遇到的问题、希望增加的功能，或任何想法</small>
+      <textarea name="message" rows="6" maxlength="{{ max_message }}">{{ form.message }}</textarea>
+      {% if errors.message %}<em>{{ errors.message }}</em>{% endif %}
+    </label>
+
+    <button type="submit" class="btn-primary">提交</button>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}上传检查单 · {{ app_name }}{% endblock %}
+{% block content %}
+<a class="back" href="/reports">返回检查单</a>
+<section class="upload">
+  <h1 class="page-title">上传检查单</h1>
+  <p class="lede">化验单、B 超 / CT / 心电图等报告都可以上传，系统会自动区分。一次上传一份，多页按顺序添加；有 PDF 电子报告的，优先上传 PDF，更准确。</p>
+  {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+  {% if not members %}
+  <p class="notice">还没有家庭成员。请先<a class="text-link" href="/members/new">添加家庭成员</a>，再上传检查单。</p>
+  {% else %}
+
+  <form id="upload-form" method="post" action="/upload" enctype="multipart/form-data">
+    {% set chosen = member_id or (current_member.id|string if current_member else "") %}
+    <label class="field upload-member"><span>患者姓名</span>
+      <select name="member_id" required>
+        {% for m in members %}<option value="{{ m.id }}" {% if chosen == m.id|string %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="pick-row" id="pick-row" hidden>
+      <label class="btn-primary pick">从相册选择
+        <input type="file" accept="image/*" multiple class="visually-hidden pick-input">
+      </label>
+      <label class="btn-secondary pick">拍照
+        <input type="file" accept="image/*" capture="environment" class="visually-hidden pick-input">
+      </label>
+      <label class="btn-secondary pick">上传 PDF
+        <input type="file" accept="application/pdf,.pdf" multiple class="visually-hidden pick-input">
+      </label>
+      <a class="btn-secondary pick" href="/reports/manual">手动录入</a>
+    </div>
+    <noscript>
+      <label class="field"><span>选择照片或 PDF</span>
+        <input type="file" name="pages" accept="image/*,application/pdf,.pdf" multiple required>
+      </label>
+      <p class="hint"><a class="text-link" href="/reports/manual">手动录入化验数据</a></p>
+    </noscript>
+
+    <ol class="page-grid" id="page-list" aria-label="已添加的页面"></ol>
+    <p class="hint" id="page-count" aria-live="polite">照片最多 {{ max_pages }} 张，PDF 最多 {{ max_pdf_pages }} 页，每个文件不超过 {{ max_mb }} MB</p>
+
+    <input type="file" name="pages" multiple hidden id="pages-field">
+    <button type="submit" class="btn-primary" id="submit-btn">开始上传</button>
+    <div class="upload-wait" id="upload-wait" role="status" hidden>
+      <div class="proc-bar proc-indet" aria-hidden="true"><span></span></div>
+      <span class="visually-hidden">正在上传</span>
+    </div>
+  </form>
+  {% endif %}
+</section>
+
+<script>
+(() => {
+  const MAX = {{ max_pages }};
+  const form = document.getElementById("upload-form");
+  const list = document.getElementById("page-list");
+  const field = document.getElementById("pages-field");
+  const btn = document.getElementById("submit-btn");
+  const count = document.getElementById("page-count");
+  document.getElementById("pick-row").hidden = false;
+  let pages = [];  // [{file, url, pdf}]
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  function tool(label, act, i, disabled) {
+    const b = el("button", "", label);
+    b.type = "button";
+    b.dataset.act = act;
+    b.dataset.i = i;
+    b.disabled = disabled;
+    return b;
+  }
+
+  function draw() {
+    list.replaceChildren(...pages.map((p, i) => {
+      const li = el("li", "page-card");
+      let img;
+      if (p.pdf) {
+        img = el("span", "page-noimg", `PDF：${p.file.name}`);
+      } else {
+        img = el("img");
+        img.src = p.url;
+        img.alt = `第 ${i + 1} 个文件`;
+        img.onerror = () => img.replaceWith(el("span", "page-noimg", p.file.name));
+      }
+      const cap = el("div", "page-cap");
+      cap.append(el("span", "", p.pdf ? `第 ${i + 1} 个文件` : `第 ${i + 1} 页`));
+      const tools = el("div", "page-tools");
+      tools.append(tool("上移", "up", i, i === 0), tool("下移", "down", i, i === pages.length - 1),
+                   tool("删除", "del", i, false));
+      cap.append(tools);
+      li.append(img, cap);
+      return li;
+    }));
+    btn.disabled = pages.length === 0;
+    const hasPdf = pages.some((p) => p.pdf);
+    count.textContent = pages.length
+      ? (hasPdf ? `共 ${pages.length} 个文件，可以继续添加（照片最多 ${MAX} 张，PDF 最多 {{ max_pdf_pages }} 页）`
+                : `共 ${pages.length} 页，可以继续添加（最多 ${MAX} 张）`)
+      : `照片最多 ${MAX} 张，PDF 最多 {{ max_pdf_pages }} 页，每个文件不超过 {{ max_mb }} MB`;
+  }
+
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-act]");
+    if (!b) return;
+    const i = Number(b.dataset.i);
+    if (b.dataset.act === "del") {
+      if (pages[i].url) URL.revokeObjectURL(pages[i].url);
+      pages.splice(i, 1);
+    } else {
+      const j = b.dataset.act === "up" ? i - 1 : i + 1;
+      [pages[i], pages[j]] = [pages[j], pages[i]];
+    }
+    draw();
+  });
+
+  form.querySelectorAll(".pick-input").forEach((input) => {
+    input.addEventListener("change", () => {
+      for (const f of input.files) {
+        const pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+        // PDF 的页数要服务器打开后才知道，这里只限制照片张数
+        if (!pdf && pages.filter((p) => !p.pdf).length >= MAX) { alert(`一份检查单最多 ${MAX} 张照片`); break; }
+        pages.push({ file: f, url: pdf ? "" : URL.createObjectURL(f), pdf });
+      }
+      input.value = "";  // 允许再次选择同一张
+      draw();
+    });
+  });
+
+  form.addEventListener("submit", async (e) => {
+    if (!pages.length) { e.preventDefault(); return; }
+    btn.disabled = true;
+    btn.textContent = "上传中…";
+    document.getElementById("upload-wait").hidden = false;
+    try {
+      const dt = new DataTransfer();
+      pages.forEach((p) => dt.items.add(p.file));
+      field.files = dt.files;  // 正常提交表单
+    } catch (err) {
+      // 极少数旧浏览器不支持 DataTransfer，改用 fetch 提交
+      e.preventDefault();
+      const fd = new FormData();
+      fd.append("member_id", form.elements.member_id.value);
+      pages.forEach((p) => fd.append("pages", p.file, p.file.name));
+      const res = await fetch(form.action, { method: "POST", body: fd });
+      if (res.redirected) { location.href = res.url; return; }
+      document.open(); document.write(await res.text()); document.close();
+    }
+  });
+
+  // 从下一页返回时（浏览器缓存页面），恢复按钮
+  window.addEventListener("pageshow", () => {
+    btn.textContent = "开始上传";
+    document.getElementById("upload-wait").hidden = true;
+    draw();
+  });
+  draw();
+})();
+</script>
+{% endblock %}

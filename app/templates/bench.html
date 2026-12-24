@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}准确率统计 · {{ app_name }}{% endblock %}
+{% macro stat(label, value, note="") %}
+<div class="bench-stat"><span class="bench-stat-v">{{ value }}</span><span class="bench-stat-l">{{ label }}</span>{% if note %}<span class="bench-stat-n">{{ note }}</span>{% endif %}</div>
+{% endmacro %}
+{% block content %}
+<section class="bench">
+  <h1 class="page-title">准确率统计</h1>
+  <p class="lede">在核对页把识别错的逐项改对、删掉多出来的、补上漏掉的，点“确认提交”后计入这里。没改过的行算识别正确，所以确认前请每一行都对照原图看一遍。</p>
+  {% if msg.startswith("exported") %}<p class="notice" role="status">已导出 {{ msg[8:] }} 份检查单到 {{ export_dir }}</p>{% endif %}
+
+  {% if rows %}
+  <h2 class="bench-h">合计（{{ total.reports }} 份检查单，{{ total.expected }} 项）</h2>
+  <div class="bench-stats">
+    {{ stat("全对率", total.all_ok_rate, total.all_ok ~ " / " ~ total.expected ~ " 项四个字段都对") }}
+    {{ stat("识别到的项目", total.recall, "漏识别 " ~ total.missed ~ " 项，多识别 " ~ total.extra ~ " 项") }}
+    {% for k, v in total.fields.items() %}{{ stat(k ~ "正确", v) }}{% endfor %}
+    {{ stat("偏高/偏低判断正确", total.abnormal) }}
+    {{ stat("错误被标黄/红", total.flag_recall, "没标出的错误 " ~ total.problem_unflagged ~ " 项") }}
+    {{ stat("对的被标黄/红", total.false_alarm, total.ok_flagged ~ " 项（误报）") }}
+    {{ stat("采样日期正确", total.date) }}
+    {{ stat("医院正确", total.hospital) }}
+  </div>
+
+  {% if total.ok_reasons %}
+  <h2 class="bench-h">对的结果为什么被标黄/红</h2>
+  <ul class="bench-reasons">{% for label, n in total.ok_reasons %}<li><span>{{ label }}</span><strong>{{ n }}</strong></li>{% endfor %}</ul>
+  {% endif %}
+
+  <h2 class="bench-h">每份检查单</h2>
+  <div class="table-scroll">
+    <table class="draft-table">
+      <thead><tr><th>检查单</th><th>采样日期</th><th>项目</th><th>全对率</th><th>漏 / 多</th><th>误报</th><th></th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>#{{ row.report.id }} {{ row.score.truth_hospital or "医院未知" }}</td>
+        <td>{{ row.score.truth_date }}{% if row.score.date_ok == false %} <span class="bench-bad">（识别为 {{ row.score.pred_date or "空" }}）</span>{% endif %}</td>
+        <td>{{ row.sum.expected }}</td>
+        <td>{{ row.sum.all_ok_rate }}</td>
+        <td>{{ row.sum.missed }} / {{ row.sum.extra }}</td>
+        <td>{{ row.sum.ok_flagged }}</td>
+        <td><a href="/bench/{{ row.report.id }}">看差异</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <form method="post" action="/bench/export" class="bench-export">
+    <button type="submit" class="btn-primary">导出标准答案</button>
+    <span class="hint">把原图、改好的结果和当时的识别结果存到 tests/fixtures/private/bench/（不提交到 git），以后改了识别流程可以重跑对比。</span>
+  </form>
+  {% else %}
+  <p class="hint">还没有确认过的检查单。先<a href="/upload">上传检查单</a>，在核对页改对后点“确认提交”。</p>
+  {% endif %}
+</section>
+{% endblock %}

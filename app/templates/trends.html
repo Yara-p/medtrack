@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}指标追踪 · {{ app_name }}{% endblock %}
+{% block head %}
+<style>
+  /* 大标题和“分享”同一行，分享放右侧、醒目（2026-11-22 用户要求） */
+  .trends-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .trends-title h1 { margin: 0; }
+  .trends-share { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 999px;
+    background: linear-gradient(135deg, #6D28D9, #A855F7); color: #fff; font-weight: 700; font-size: 16px;
+    box-shadow: var(--shadow-sm); text-decoration: none; white-space: nowrap; }
+  .trends-share:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+  .trends-share svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .trends-title + .trends-profile { margin-top: 8px; }
+  .trends-actions { display: inline-flex; gap: 8px; }
+  .trends-dl { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 16px; border-radius: 999px;
+    border: 2px solid #7C3AED; background: #fff; color: #6D28D9; font-weight: 700; font-size: 16px; text-decoration: none; white-space: nowrap; }
+  .trends-dl svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+{% if groups %}
+<script src="{{ url_for('static', path='vendor/echarts-6.0.0.min.js') }}" defer></script>
+<script src="{{ url_for('static', path='trend.js') }}?v=20261122" defer></script>
+{% endif %}{% endblock %}
+{% block content %}
+{# 最新值后面只显示箭头（用户要求 2026-11-16）；“偏高/偏低”只给读屏用；定性异常没有箭头，仍写“异常” #}
+{% set dir_mark = {"high": "↑", "low": "↓", "abnormal": "异常"} %}
+{% set dir_text = {"high": "偏高", "low": "偏低", "abnormal": ""} %}
+{% from "_fav_star.html" import star %}
+{% set here = request.url.path ~ (("?" ~ request.url.query) if request.url.query else "") %}
+{% if not trend_member %}
+<h1>指标追踪</h1>
+<p class="muted">还没有家庭成员。<a class="text-link" href="/members/new">添加家庭成员</a>后，上传并确认检查单，就能在这里看到历次结果。</p>
+{% else %}
+<header class="trends-head">
+  {% if members|length > 1 %}
+  <form class="member-switcher trends-member" method="post" action="/members/switch">
+    <input type="hidden" name="next" value="/trends{{ '?abnormal=1' if only_abnormal else '' }}">
+    <label>查看
+      <select name="member_id" onchange="this.form.submit()">
+        {% for m in members %}<option value="{{ m.id }}" {% if m.id == trend_member.id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button type="submit" class="btn-quiet">切换</button></noscript>
+  </form>
+  {% endif %}
+  {% if imaging_total %}{% set active, member_id, imaging_count = "lab", trend_member.id, imaging_total %}{% include "_view_tabs.html" %}{% endif %}
+  <div class="trends-title">
+    <h1>{{ trend_member.name }}的指标追踪</h1>
+    {% if total and groups %}{# 分享 PDF（发到微信、短信等）：沿用当前成员和筛选 #}
+    {% set share_q = "member=" ~ trend_member.id ~ ("&abnormal=1" if only_abnormal else "") ~ ("&fav=1" if only_fav else "") %}
+    <span class="trends-actions">
+    <a class="trends-dl" href="/trends/share?{{ share_q }}&dl=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>下载</a>
+    <a class="trends-share" href="/trends/share?member={{ trend_member.id }}{{ '&abnormal=1' if only_abnormal else '' }}{{ '&fav=1' if only_fav else '' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>分享</a>
+    </span>
+    {% endif %}
+  </div>
+  {% set age = trend_member.age_at(today) %}{% set bi = body_info(trend_member, age) %}
+  <p class="trends-profile">
+    <span>{{ "男" if trend_member.gender.value == "male" else "女" }}</span>
+    <span>{{ (age ~ " 岁") if age is not none else "年龄未知" }}</span>
+    <span>身高 {{ (bi.height ~ " cm") if bi.height else "未知" }}</span>
+    <span>体重 {{ (bi.weight ~ " kg") if bi.weight else "未知" }}</span>
+    {% if bi.bmi %}<span>BMI {{ bi.bmi }}{% if bi.cls %}<span class="{% if bi.cls.direction != 'none' %}val-{{ bi.cls.direction }}{% endif %}">（{{ bi.cls.label }}）</span>{% endif %}</span>{% endif %}
+    <a class="text-link" href="/members/{{ trend_member.id }}/edit">修改</a>
+  </p>
+  {# 用药：每种在用的药一个 💊 小标签（趋势图上也用 💊 标出）；从这里添加后回到本页 #}
+  <div class="trends-meds">
+    <span class="tm-label">正在用药</span>
+    {% if ongoing_meds %}<ul class="tm-chips">{% for x in ongoing_meds %}<li class="tm-chip"><span class="pill-ico" aria-hidden="true">💊</span>{{ x.name }}{% if x.dose is not none %}<small> · {{ meds_dose(x.dose, x.dose_unit) }}</small>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<span class="tm-none">还没有记录在用的药</span>{% endif %}
+    <span class="tm-actions">
+      <a class="tm-btn" href="/meds/new?member={{ trend_member.id }}&next={{ here|urlencode }}">＋ 添加</a>
+      <a class="tm-btn" href="/meds?member={{ trend_member.id }}">全部记录 ›</a>
+    </span>
+  </div>
+  {% if total %}
+  {# 两个可以叠加的开关（2026-11-19）：都不选 = 全部指标（默认） #}
+  <form class="trends-filter trk-tabs" method="get" action="/trends" aria-label="筛选指标">
+    <input type="hidden" name="member" value="{{ trend_member.id }}">
+    <label class="trk-tab"><input type="checkbox" name="abnormal" value="1" {% if only_abnormal %}checked{% endif %}
+           onchange="this.form.submit()">只看异常指标</label>
+    <label class="trk-tab"><input type="checkbox" name="fav" value="1" {% if only_fav %}checked{% endif %}
+           onchange="this.form.submit()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg>收藏的指标（{{ fav_count }}）</label>
+    <noscript><button type="submit" class="btn-quiet">筛选</button></noscript>
+  </form>
+  {% endif %}
+</header>
+{% if not total %}
+<p class="muted">还没有已确认的检查单。<a class="text-link" href="/upload">上传检查单</a>，核对并确认后，各项指标的历次结果会出现在这里。</p>
+{% elif only_fav and not fav_count %}
+<p class="muted">还没有收藏指标。取消勾选“收藏的指标”，在常看的指标右侧点 ☆，它就会出现在这里。</p>
+{% elif not groups %}
+<p class="muted">{% if only_fav %}收藏的指标{{ "都没有异常过" if only_abnormal else "还没有已确认的结果" }}。{% else %}{{ total }} 个指标都没有异常过。{% endif %}</p>
+{% else %}
+{% for name, rows in groups %}
+<details class="trk-cat"{% if groups|length == 1 or only_abnormal or only_fav %} open{% endif %}>
+  <summary><span class="trk-cat-name">{{ name }}</span>
+    <span class="muted">{{ rows|length }} 项{% set ab = rows|selectattr("abnormal_count")|list|length %}{% if ab and not only_abnormal %}，{{ ab }} 项异常过{% endif %}</span></summary>
+  <ul class="trk-items">
+    {% for s in rows %}
+    <li class="trk-row">
+      <details class="trk-item" hx-get="/trends/item/{{ s.code }}?member={{ trend_member.id }}" hx-trigger="toggle once"
+               hx-target="find .trk-body" hx-swap="innerHTML">
+        <summary>
+          <span class="trk-name">{{ s.name }}</span>
+          <span class="trk-latest num{% if s.latest_dir != 'none' %} val-{{ s.latest_dir }}{% endif %}">{{ s.latest_label }} {{ s.latest_unit }}{% if s.latest_dir != "none" %} {{ dir_mark[s.latest_dir] }}{% if dir_text[s.latest_dir] %}<span class="visually-hidden">{{ dir_text[s.latest_dir] }}</span>{% endif %}{% endif %}</span>
+          <span class="trk-meta muted">{{ s.latest_date.isoformat() }} · {{ s.count }} 次{% if s.abnormal_count %}（异常 {{ s.abnormal_count }}）{% endif %}</span>
+        </summary>
+        <div class="trk-body"><p class="muted">正在载入…</p></div>
+      </details>
+      {{ star(s.code, s.name, trend_member.id, s.code in fav_codes, here) }}
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endfor %}
+{% endif %}
+{% if fav_waiting %}
+<p class="muted trk-waiting">收藏了、还没有结果：{% for it in fav_waiting %}<a class="text-link" href="/items/{{ it.code }}?member={{ trend_member.id }}">{{ it.name_cn }}</a>{% if not loop.last %}、{% endif %}{% endfor %}</p>
+{% endif %}
+{% endif %}
+{% endblock %}

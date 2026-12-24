@@ -1,0 +1,66 @@
+{# 确认提交后的“在用药吗？”卡片（检查单页最下面）。只能用 × 关掉（不阻塞），关掉后不再出现
+   （状态在 draft_json["stored"]["med_prompt"]；“修改这份检查单”后重新提交会再问一次）。
+   med_prompt = meds_db.prompt_ctx(...)；mp_errors / mp_form / mp_open_add：提交出错时回填。 #}
+{% if med_prompt %}{% set p = med_prompt %}{% set rid = p.report.id %}
+{% set errs = mp_errors or {} %}{% set fv = mp_form or {} %}
+{% set hx = 'hx-target="#med-prompt" hx-swap="outerHTML"' %}
+<section class="med-prompt" id="med-prompt" aria-labelledby="mp-title">
+  <form method="post" action="/meds/prompt/{{ rid }}/close" hx-post="/meds/prompt/{{ rid }}/close" {{ hx|safe }} class="mp-x">
+    <button type="submit" class="mp-close" aria-label="关闭用药提示">×</button>
+  </form>
+  <h2 id="mp-title"><span class="pill-ico" aria-hidden="true">💊</span>最后一步：核对近期用药</h2>
+  {% set first_q = not (p.ask or p.info or p.notes or p.has_any) %}{# 什么都没记过：问题和“有，记一下”在同一行 #}
+  {% if not first_q %}<p class="mp-q">{% if p.ask %}之前记录的药还在用吗？{% elif p.info %}那段时间还用了别的药吗？{% else %}检验前一段时间有没有用药？{% endif %}</p>{% endif %}
+  {% for n in p.notes %}<p class="mp-note">✓ {{ n }}</p>{% endfor %}
+
+  {% if p.ask %}
+  <ul class="mp-ask">
+    {% for x in p.ask %}
+    <li>
+      <span class="mp-med"><span class="pill-ico" aria-hidden="true">💊</span> <b>{{ x.name }}</b>{% if x.dose is not none %} {{ meds_dose(x.dose, x.dose_unit) }}{% endif %}，{{ x.start_date.isoformat() }} 起</span>
+      <div class="mp-btns">
+        <form method="post" action="/meds/prompt/{{ rid }}/keep/{{ x.id }}" hx-post="/meds/prompt/{{ rid }}/keep/{{ x.id }}" {{ hx|safe }}>
+          <button type="submit" class="btn-secondary mp-small">还在用</button>
+        </form>
+        <details class="mp-stop"{% if errs.get('stop' ~ x.id) %} open{% endif %}>
+          <summary class="btn-secondary mp-small">已停药</summary>
+          <form method="post" action="/meds/prompt/{{ rid }}/stop/{{ x.id }}" hx-post="/meds/prompt/{{ rid }}/stop/{{ x.id }}" {{ hx|safe }} class="mp-form">
+            <label class="field{% if errs.get('stop' ~ x.id) %} has-error{% endif %}"><span>停药日期</span>
+              <input type="date" name="end" value="{{ fv.get('end' ~ x.id) or p.day.isoformat() }}"
+                     min="{{ x.start_date.isoformat() }}" max="{{ today.isoformat() }}" required>
+              {% if errs.get('stop' ~ x.id) %}<em>{{ errs.get('stop' ~ x.id) }}</em>{% endif %}</label>
+            <label class="field"><span>停药原因（选填）</span>
+              <input name="stop_reason" value="{{ fv.get('reason' ~ x.id, '') }}" maxlength="64" autocomplete="off" data-suggest="mp-stop-reasons"></label>
+            <button type="submit" class="btn-primary mp-small">保存</button>
+          </form>
+        </details>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if p.info %}<p class="muted">{% if p.newest %}还在用{% else %}记录里采样那天在用{% endif %}：{% for x in p.info %}{{ x.name }}{% if not loop.last %}、{% endif %}{% endfor %}。</p>{% endif %}
+
+  <details class="mp-add"{% if mp_open_add %} open{% endif %}>
+    <summary>{% if first_q %}<span class="mp-q">检验前一段时间有没有用药？</span>{% endif %}{% if first_q %}<span class="mp-yes">有，记一下</span>{% else %}<span class="btn-primary mp-small">有新开始用的药？记一下</span>{% endif %}</summary>
+    <form method="post" action="/meds/prompt/{{ rid }}/add" hx-post="/meds/prompt/{{ rid }}/add" {{ hx|safe }} class="mp-form">
+      <label class="field{% if errs.name %} has-error{% endif %}"><span>药名</span>
+        <input name="name" value="{{ fv.get('name', '') }}" maxlength="64" required autocomplete="off" data-suggest="mp-med-names" placeholder="如：匹伐他汀">
+        {% if errs.name %}<em>{{ errs.name }}</em>{% endif %}</label>
+      <div class="field{% if errs.dose %} has-error{% endif %}"><span id="mp-dose-l">每天剂量（选填）</span>
+        <div class="med-dose">
+          <input name="dose" inputmode="decimal" value="{{ fv.get('dose', '') }}" placeholder="如：2" aria-labelledby="mp-dose-l">
+          <select name="dose_unit" aria-label="单位">{% for u in p.dose_units %}<option value="{{ u }}" {% if u == fv.get('dose_unit', 'mg') %}selected{% endif %}>{{ u }}</option>{% endfor %}</select>
+        </div>
+        {% if errs.dose %}<em>{{ errs.dose }}</em>{% else %}<small>一天加起来的量</small>{% endif %}</div>
+      <label class="field{% if errs.start %} has-error{% endif %}"><span>开始日期</span>
+        <input type="date" name="start" value="{{ fv.get('start') or p.day.isoformat() }}" max="{{ today.isoformat() }}" required>
+        {% if errs.start %}<em>{{ errs.start }}</em>{% else %}<small>不记得就用采样日期</small>{% endif %}</label>
+      <button type="submit" class="btn-primary mp-small">保存</button>
+    </form>
+  </details>
+
+  <script type="application/json" id="mp-med-names">{{ p.name_list|tojson }}</script>
+  <script type="application/json" id="mp-stop-reasons">{{ p.stop_reasons|list|tojson }}</script>
+</section>
+{% endif %}

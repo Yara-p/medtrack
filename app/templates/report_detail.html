@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}检查单 · {{ app_name }}{% endblock %}
+{% block head %}{% if med_prompt %}<script src="{{ url_for('static', path='name_suggest.js') }}" defer></script>{% endif %}{% endblock %}
+{% block content %}
+<a class="back" href="/reports">返回检查单</a>
+{% set st = report.status.value %}
+<div class="page-head">
+  <h1 class="page-title">{% if just_stored %}核对成功！检查单已上传{% else %}{{ report.hospital_name or "检查单" }}{% endif %}</h1>
+  {% if not just_stored %}<span class="status-tag status-{{ report.status.value }}">{{ status_labels[report.status] }}</span>{% endif %}
+</div>
+{% if st == "confirmed" %}{# 已确认：医院 · 采样日期 #}
+<p class="muted report-sub">{% if just_stored and report.hospital_name %}{{ report.hospital_name }} · {% endif %}{% if report.sampled_at %}采样日期 {{ report.sampled_at.date().isoformat() }}{% elif manual %}手动录入于 {{ report.created_at|localtime }}{% else %}{{ total }} 页，上传于 {{ report.created_at|localtime }}{% endif %}</p>
+{% else %}
+<p class="muted report-sub">{% if manual %}手动录入于{% else %}{{ total }} 页，上传于{% endif %} {{ report.created_at|localtime }}</p>
+{% endif %}
+{% if message and not just_stored %}<p class="notice" role="status">{{ message }}</p>{% endif %}
+
+{% if st == "processing" %}
+  {% include "_report_status.html" %}
+{% elif st == "failed" %}
+  <div class="notice notice-error" role="alert">
+    <p>{{ report.error_message or "处理失败" }}</p>
+    <div class="action-bar">
+      <form method="post" action="/reports/{{ report.id }}/start">
+        <button type="submit" class="btn-primary">重新处理</button>
+      </form>
+      <a class="text-link" href="/reports/{{ report.id }}/check">重拍或删除某一页</a>
+    </div>
+  </div>
+{% elif st == "pending_review" %}
+  {% if draft_meta %}
+  {% set reviewed = (report.draft_json.review or {}).reviewed_at %}
+  <div class="notice rv-entry">
+    {% if reviewed %}<p>已审核完成，还没有入库（同一天已有这位成员的结果，需要选择保留哪些）。</p>
+    {% else %}<p>数据已提取，共 {{ draft_rows|length }} 项{% if needs_count %}，其中 {{ needs_count }} 项需要核对{% endif %}{% if imaging_count %}，影像检查 {{ imaging_count }} 项{% endif %}。请对照原图核对后确认。</p>{% endif %}
+    <div class="action-bar">
+      <a class="btn-primary" href="/reports/{{ report.id }}/{{ 'review/store' if reviewed else 'review' }}">{{ "继续入库" if reviewed else "开始核对" }}</a>
+      {% if manual %}<a class="text-link" href="/reports/{{ report.id }}/manual">修改录入内容</a>{% endif %}
+    </div>
+  </div>
+  {% else %}
+  <p class="notice">这份检查单是在数据提取功能完成前处理的，点下面的按钮重新处理即可提取数据。</p>
+  {% endif %}
+  {% if pages %}
+  <form method="post" action="/reports/{{ report.id }}/start" onsubmit="return confirm('重新识别并提取整份检查单？大约每页半分钟。');">
+    <button type="submit" class="btn-quiet">重新识别和提取</button>
+  </form>
+  {% endif %}
+{% elif st == "confirmed" %}
+  {% include "_report_stored.html" %}
+  <form method="post" action="/reports/{{ report.id }}/unstore" class="action-bar"
+        onsubmit="return confirm('修改时，这份检查单的结果会先从指标追踪里移出，改好后点“确认提交”重新上传。现在开始修改吗？');">
+    <button type="submit" class="btn-secondary">修改这份检查单</button>
+  </form>
+  {% if pages %}{# 已确认：原图默认收起（趋势图上点一个点会打开这一页，可能要对照原图） #}
+  <details class="stored-pages">
+    <summary>查看原图（{{ pages|length }} 页）</summary>
+    <ol class="page-view">
+      {% for p in pages %}{% set pdf = pdf_pages.get(p.id) %}
+      <li id="page-{{ p.id }}">
+        <figure>
+          <a href="{{ img_url(p) }}" target="_blank" rel="noopener">
+            <img src="{{ img_url(p) }}" alt="第 {{ p.page_no }} 页" loading="lazy"
+                 {% if p.width and p.id in processed %}width="{{ p.width }}" height="{{ p.height }}"{% endif %}>
+          </a>
+          <figcaption>
+            <span>第 {{ p.page_no }} 页</span>
+            {% if pdf %}<a class="text-link" href="/reports/{{ report.id }}/pages/{{ p.id }}/pdf" target="_blank" rel="noopener">看原 PDF</a>
+            {% else %}<a class="text-link" href="{{ img_url(p, 'orig') }}" target="_blank" rel="noopener">看原图</a>{% endif %}
+          </figcaption>
+        </figure>
+      </li>
+      {% endfor %}
+    </ol>
+  </details>
+  {% endif %}
+  {% include "_med_prompt.html" %}
+  {% if just_stored %}{# 刚核对成功：页面最下面给下一步 #}
+  <nav class="action-bar stored-next" aria-label="下一步">
+    <a class="btn-primary" href="/upload">继续上传检查单</a>
+    <a class="btn-secondary" href="/trends{% if report.member_id %}?member={{ report.member_id }}{% endif %}">追踪指标</a>
+  </nav>
+  {% endif %}
+{% endif %}
+
+{% if pages and st != "confirmed" %}{# 原图：处理后的图片，方向已转正 #}
+{% set skipped = pages|selectattr("id", "in", skipped_ids)|list %}
+<ol class="page-view">
+  {% for p in pages if p not in skipped %}
+  <li id="page-{{ p.id }}">
+    <figure>
+      <a href="{{ img_url(p) }}" target="_blank" rel="noopener">
+        <img src="{{ img_url(p) }}" alt="第 {{ p.page_no }} 页" loading="lazy"
+             {% if p.width and p.id in processed %}width="{{ p.width }}" height="{{ p.height }}"{% endif %}>
+      </a>
+      <figcaption>
+        <span>第 {{ p.page_no }} 页</span>
+        {% set pdf = pdf_pages.get(p.id) %}
+        {% if pdf %}<span class="muted">{% if pdf.lines is not none %}文字取自 PDF（未经 OCR）{% else %}PDF 扫描页（OCR 识别）{% endif %}</span>{% endif %}
+        {% if pdf %}<a class="text-link" href="/reports/{{ report.id }}/pages/{{ p.id }}/pdf" target="_blank" rel="noopener">看原 PDF</a>
+        {% else %}<a class="text-link" href="{{ img_url(p, 'orig') }}" target="_blank" rel="noopener">看原图</a>{% endif %}
+        {% if st == "pending_review" and p.id in page_kinds %}
+        <form method="post" action="/reports/{{ report.id }}/pages/{{ p.id }}/extract"
+              onsubmit="return confirm('不提取第 {{ p.page_no }} 页？这一页提取出的项目会去掉。');">
+          <input type="hidden" name="extract" value="0">
+          <button type="submit" class="btn-quiet">这页不是检验数据</button>
+        </form>
+        {% endif %}
+      </figcaption>
+    </figure>
+  </li>
+  {% endfor %}
+</ol>
+
+{% if skipped %}
+<details class="skipped-pages">
+  <summary>未提取的页（{{ skipped|length }} 页）：小结、文字描述、影像报告等</summary>
+  <p class="muted">这些页没有发现检验结果表格，没有送去提取（报告信息仍会从这些页里查找）。如果某页其实有检验数据，点“提取这一页”。</p>
+  <ul class="skipped-list">
+    {% for p in skipped %}
+    <li id="page-{{ p.id }}">
+      <a href="{{ img_url(p) }}" target="_blank" rel="noopener"><img src="{{ img_url(p, 'thumb') }}" alt="第 {{ p.page_no }} 页" loading="lazy"></a>
+      <div>
+        <strong>第 {{ p.page_no }} 页</strong>
+        <span class="muted">{{ page_kinds[p.id].reason }}</span>
+        {% if pdf_pages.get(p.id) %}<a class="text-link" href="/reports/{{ report.id }}/pages/{{ p.id }}/pdf" target="_blank" rel="noopener">看原 PDF</a>{% endif %}
+        {% if st == "pending_review" and pdf_pages.get(p.id) %}{# 照片的影像报告页没有这个选项 #}
+        <form method="post" action="/reports/{{ report.id }}/pages/{{ p.id }}/extract">
+          <input type="hidden" name="extract" value="1">
+          <button type="submit" class="btn-secondary">提取这一页</button>
+        </form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+
+{% endif %}{# 删除整份检查单：在检查单列表每一行右侧 #}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}影像报告 · {{ app_name }}{% endblock %}
+{% block content %}
+{# 成员的影像报告时间线（B 超、CT、X 线、心电图…）：新的在上，可以按部位筛选。数据来自确认提交后的 ImagingExam。 #}
+{% if not trend_member %}
+<h1>影像报告</h1>
+<p class="muted">还没有家庭成员。<a class="text-link" href="/members/new">添加家庭成员</a>后，上传并确认 B 超、CT 等检查单，就能在这里看到历次结论。</p>
+{% else %}
+<header class="trends-head">
+  {% if members|length > 1 %}
+  <form class="member-switcher trends-member" method="post" action="/members/switch">
+    <input type="hidden" name="next" value="/imaging">
+    <label>查看
+      <select name="member_id" onchange="this.form.submit()">
+        {% for m in members %}<option value="{{ m.id }}" {% if m.id == trend_member.id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button type="submit" class="btn-quiet">切换</button></noscript>
+  </form>
+  {% endif %}
+  {% set active, member_id, imaging_count = "imaging", trend_member.id, total %}{% include "_view_tabs.html" %}
+  <h1>{{ trend_member.name }}的影像报告</h1>
+  {% if present_sites|length > 1 %}
+  <nav class="trk-tabs" aria-label="按部位筛选">
+    <a class="trk-tab" href="/imaging?member={{ trend_member.id }}" {% if not site %}aria-current="true"{% endif %}>全部（{{ total }}）</a>
+    {% for s in present_sites %}<a class="trk-tab" href="/imaging?member={{ trend_member.id }}&site={{ s }}" {% if site == s %}aria-current="true"{% endif %}>{{ site_names.get(s, s) }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  {% if site or present_sites|length == 1 %}{% set one = site or present_sites[0] %}
+  <p class="im-compare-links"><a class="tm-btn" href="/imaging/site/{{ one }}?member={{ trend_member.id }}">看{{ site_names.get(one, one) }}的前后对比 ›</a></p>
+  {% endif %}
+</header>
+{% if not exams %}
+<p class="muted">还没有影像报告。上传 B 超、CT、X 线、心电图等检查单的照片或 PDF，核对后确认提交，结论就会出现在这里。</p>
+{% else %}
+{% set im_list, im_link, im_hospital = exams, True, True %}
+{% include "_imaging_list.html" %}
+{% endif %}
+{% endif %}
+{% endblock %}

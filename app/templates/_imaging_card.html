@@ -1,0 +1,92 @@
+{# 核对页的一个影像检查。点卡片（按钮除外）在左边原图上框出它的位置。黄色 = 需要核对（原因写在标题下面）。 #}
+{% set bx = im_boxes.get(e.id) or [] %}
+<article id="im-{{ e.id }}" class="im-card{% if e.issues %} needs-check{% endif %}"
+         {% if bx and e.image_id %}data-page="{{ e.image_id }}" data-boxes='{{ bx|tojson }}' tabindex="0"{% endif %}>
+  <h3 class="im-title">{{ e.title or "影像检查" }}</h3>
+  <p class="im-meta"><span class="im-tag im-mod">{{ e.modality }}</span>{% for s in e.sites %}<span class="im-tag">{{ site_names.get(s, s) }}</span>{% endfor %}
+    <span class="im-date">检查日期 {{ e.exam_date or "未识别（按采样日期）" }}</span></p>
+  {% if e.issues %}<p class="rv-why">{% for i in e.issues %}<span>{{ i.message }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
+  <div class="im-sec"><h4>所见</h4><p class="im-text">{{ e.findings or "（没有）" }}</p></div>
+  <div class="im-sec im-conc"><h4>结论 / 提示</h4><p class="im-text">{{ e.conclusion or "（没有）" }}</p></div>
+  {# 病灶（第 2 步）：本地模型摘出、代码对照原文核对；点一行，上面原文里对应的那句会标出来 #}
+  {% set ls = e.lesions or [] %}
+  {% if ls or editable %}
+  <div class="im-sec im-lesions">
+    <h4>病灶{% if ls %}（{{ ls|length }}）{% endif %}</h4>
+    {% if ls %}
+    <div class="table-scroll">
+      <table class="draft-table im-les-table">
+        <thead><tr><th>病灶</th><th>大小</th><th>分级</th>{% if editable %}<th><span class="visually-hidden">操作</span></th>{% endif %}</tr></thead>
+        <tbody>
+          {% for l in ls %}
+          <tr id="les-{{ e.id }}-{{ l.id }}" class="im-les{% if l.issues %} needs-check{% endif %}"{% if l.quote %} data-quote="{{ l.quote }}" tabindex="0"{% endif %}>
+            <td><span class="im-les-where">{{ [site_names.get(l.site, ""), l.side, l.location]|select|join(" ") }}</span>
+              <b>{{ l.name or l.kind }}</b>{% if l.name and l.kind != l.name %} <span class="im-tag">{{ l.kind }}</span>{% endif %}
+              {% set desc = [l.count, l.echo, l.margin, l.shape, l.calcification, l.blood_flow]|select|join("，") %}
+              {% if desc %}<span class="im-les-desc">{{ desc }}</span>{% endif %}
+              {% if l.issues %}<span class="rv-why">{% for i in l.issues %}<span>{{ i.message }}</span>{% if not loop.last %}<br>{% endif %}{% endfor %}</span>{% endif %}</td>
+            <td class="num">{% if l.size_mm %}{{ l.size_mm|mm }}{% else %}{{ l.size }}{% endif %}{% if l.largest %}<small class="muted im-largest">较大者</small>{% endif %}</td>
+            <td>{% if l.grade_system %}{{ l.grade_system }} {{ l.grade_value }}类{% else %}{{ l.grade }}{% endif %}</td>
+            {% if editable %}
+            <td class="rv-actions">
+              <button type="button" class="btn-quiet" hx-get="/reports/{{ report.id }}/review/imaging/{{ e.id }}/lesions/{{ l.id }}/edit"
+                      hx-target="#les-slot-{{ e.id }}" hx-swap="innerHTML">修改</button>
+              <button type="button" class="btn-quiet" hx-post="/reports/{{ report.id }}/review/imaging/{{ e.id }}/lesions/{{ l.id }}/delete"
+                      hx-target="#imaging-body" hx-confirm="删除这个病灶（{{ l.name or l.kind }}）？">删除</button>
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% elif e.lesion_error %}<p class="muted">（本地模型出错，没有摘出病灶）</p>
+    {% else %}<p class="muted">没有摘出病灶（所见和结论里没有结节、囊肿、斑块等描述）。</p>{% endif %}
+    <div id="les-slot-{{ e.id }}"></div>
+    {% if editable %}<button type="button" class="link-btn" hx-get="/reports/{{ report.id }}/review/imaging/{{ e.id }}/lesions/new"
+            hx-target="#les-slot-{{ e.id }}" hx-swap="innerHTML">＋ 添加病灶</button>{% endif %}
+  </div>
+  {% endif %}
+  {# 测量值（第 3 步）：骨密度 T 值、脂肪肝程度按正则，内中膜厚等由模型抄出、代码核对 #}
+  {% set ms = e.measures or [] %}
+  {% if ms or editable %}
+  <div class="im-sec im-measures">
+    <h4>测量值{% if ms %}（{{ ms|length }}）{% endif %}</h4>
+    {% if ms %}
+    <div class="table-scroll">
+      <table class="draft-table im-les-table">
+        <thead><tr><th>测量项</th><th>数值</th><th>原文</th>{% if editable %}<th><span class="visually-hidden">操作</span></th>{% endif %}</tr></thead>
+        <tbody>
+          {% for x in ms %}{% set d = measure_defs.get(x.code) %}{% set st = measure_status(x, d) %}
+          <tr class="im-les"{% if x.quote %} data-quote="{{ x.quote }}" tabindex="0"{% endif %}>
+            <td>{{ d.name if d else x.code }}{% if x.side %}（{{ x.side }}）{% endif %}</td>
+            <td class="num">{{ measure_value(x, d) }}{% if st %} <span class="val-{{ st }}">{{ "偏高" if st == "high" else "偏低" }}</span>{% endif %}</td>
+            <td class="muted">{{ x.value_raw }}</td>
+            {% if editable %}
+            <td class="rv-actions">
+              <button type="button" class="btn-quiet" hx-get="/reports/{{ report.id }}/review/imaging/{{ e.id }}/measures/{{ x.id }}/edit"
+                      hx-target="#ms-slot-{{ e.id }}" hx-swap="innerHTML">修改</button>
+              <button type="button" class="btn-quiet" hx-post="/reports/{{ report.id }}/review/imaging/{{ e.id }}/measures/{{ x.id }}/delete"
+                      hx-target="#imaging-body" hx-confirm="删除这个测量值？">删除</button>
+            </td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="muted">没有读到测量值（内中膜厚、骨密度 T 值、甲状腺体积等）。</p>{% endif %}
+    <div id="ms-slot-{{ e.id }}"></div>
+    {% if editable %}<button type="button" class="link-btn" hx-get="/reports/{{ report.id }}/review/imaging/{{ e.id }}/measures/new"
+            hx-target="#ms-slot-{{ e.id }}" hx-swap="innerHTML">＋ 添加测量值</button>{% endif %}
+  </div>
+  {% endif %}
+  {% if editable %}
+  <div class="im-actions">
+    <button type="button" class="btn-quiet" hx-get="/reports/{{ report.id }}/review/imaging/{{ e.id }}/edit"
+            hx-target="#im-{{ e.id }}" hx-swap="outerHTML">修改</button>
+    <button type="button" class="btn-quiet" hx-post="/reports/{{ report.id }}/review/imaging/{{ e.id }}/delete"
+            hx-target="#imaging-body" hx-confirm="删除这项影像检查（{{ e.title or '影像检查' }}）？可以点“撤销删除”恢复。">删除</button>
+  </div>
+  {% endif %}
+</article>

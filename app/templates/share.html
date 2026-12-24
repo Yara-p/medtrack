@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}分享指标记录 · {{ app_name }}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', path='share.css') }}?v=20261122b">
+<script src="{{ url_for('static', path='vendor/echarts-6.0.0.min.js') }}" defer></script>
+<script src="{{ url_for('static', path='trend.js') }}?v=20261122" defer></script>
+<script src="{{ url_for('static', path='vendor/html2canvas-1.4.1.min.js') }}" defer></script>
+<script src="{{ url_for('static', path='share.js') }}?v=20261122e" defer></script>
+{% endblock %}
+{% block content %}
+{# 分享 PDF：上面是选项和按钮，下面的预览就是 PDF 的内容（static/share.js 把 #share-doc 里的每块截图、排成 A4 页）。
+   勾掉的个人信息只是不画进 PDF，数据库不变。 #}
+{% set dir_mark = {"high": "↑", "low": "↓", "abnormal": "异常"} %}
+{% set age = trend_member.age_at(today) %}{% set bi = body_info(trend_member, age) %}
+{% set n_items = sections|map(attribute=1)|map("length")|sum %}
+<div class="share-tools">
+  <p class="share-back"><a class="text-link" href="{{ back }}">‹ 返回指标追踪</a></p>
+  <h1>分享指标记录</h1>
+  <p class="muted share-lede">生成 PDF 后可以发到微信、短信等，方便给医生或家人看。</p>
+  {% if n_items %}
+  <fieldset class="share-opts">
+    <legend>PDF 里包含</legend>
+    <label><input type="checkbox" data-hide="name" checked>姓名</label>
+    <label><input type="checkbox" data-hide="sexage" checked>性别和年龄</label>
+    <label><input type="checkbox" data-hide="body" checked>身高、体重、BMI</label>
+    <label><input type="checkbox" data-hide="hosp" checked>医院名称</label>
+    <label><input type="checkbox" data-hide="meds" checked>用药信息</label>
+  </fieldset>
+  <div class="share-btns">
+  {# 只下载 PDF；从指标追踪的“下载”进来（?dl=1）时聚焦这个按钮，点了才弹出保存位置框 #}
+  <button type="button" class="share-dl" id="download-btn"{% if request.query_params.get("dl") == "1" %} data-auto="1"{% endif %} disabled>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>下载 PDF</button>
+  <button type="button" class="btn-primary share-btn" id="share-btn" data-filename="{{ filename }}" data-today="{{ today.isoformat() }}" disabled>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+    <span class="share-btn-text">分享 PDF</span></button>
+  </div>
+  <p class="share-status muted" id="share-status" aria-live="polite">正在准备预览…</p>
+  {% endif %}
+</div>
+
+{% if not n_items %}
+<p class="muted">没有可以分享的指标。<a class="text-link" href="{{ back }}">返回指标追踪</a>，换个筛选试试。</p>
+{% else %}
+<p class="share-preview-label">预览</p>
+<article id="share-doc" class="share-doc">
+  <section class="sd-block sd-head">
+    <p class="sd-brand">{{ app_name }} · 指标记录</p>
+    <h2><span class="sd-name">{{ trend_member.name }}的</span>指标记录</h2>
+    <p class="sd-profile">
+      <span class="sd-sexage">{{ "男" if trend_member.gender.value == "male" else "女" }}{% if age is not none %} · {{ age }} 岁{% endif %}</span>
+      {% if bi.height or bi.weight %}<span class="sd-body">{% if bi.height %}身高 {{ bi.height }} cm{% endif %}{% if bi.weight %}{% if bi.height %} · {% endif %}体重 {{ bi.weight }} kg{% endif %}{% if bi.bmi %} · BMI {{ bi.bmi }}{% if bi.cls %}（{{ bi.cls.label }}）{% endif %}{% endif %}</span>{% endif %}
+    </p>
+    <p class="sd-meta">生成日期 {{ today.isoformat() }} · 包含{{ filter_label }}，共 {{ n_items }} 项 · 每个结果都按当次检查单印的参考范围判断</p>
+  </section>
+
+  <section class="sd-block sd-meds">
+    <h3 class="sd-sec">用药记录</h3>
+    {% if share_meds %}
+    <ul class="sd-med-list">
+      {% for x in share_meds %}
+      <li><span class="pill-ico" aria-hidden="true">💊</span><b>{{ x.name }}</b>{% if x.dose %} · {{ x.dose }}{% endif %}
+        <span class="sd-med-when">{{ x.start }} 起{% if x.end %}，{{ x.end }} 停{% if x.reason %}（{{ x.reason }}）{% endif %}{% else %}，仍在用{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+    <p class="sd-note">趋势图下方的 💊 = 开始用药或调整剂量，💊 加斜线 = 停药，⚑ = 其他事件（手术、生病等）。</p>
+    {% else %}
+    <p class="sd-note">没有记录用药。</p>
+    {% endif %}
+  </section>
+
+  {% for cat, entries in sections %}
+  {% for s, t in entries %}
+  <section class="sd-block sd-item">
+    {% if loop.first %}<h3 class="sd-sec">{{ cat }}</h3>{% endif %}
+    <h4 class="sd-item-name">{{ s.name }}<span class="sd-count">共 {{ t.count }} 次{% if s.abnormal_count %}，异常 {{ s.abnormal_count }} 次{% endif %}</span></h4>
+    {% if t.chart %}
+    <div class="sd-chart" role="img" aria-label="{{ s.name }}趋势图"></div>
+    <script type="application/json" class="sd-chart-data">{{ t.chart|tojson }}</script>
+    {% endif %}
+    {% if t.qual %}
+    <ol class="sd-qual">
+      {% for b in t.qual %}<li class="qual-{{ b.dir }}"><b>{{ b.label }}</b> {{ b.date }}</li>{% endfor %}
+    </ol>
+    {% endif %}
+    <table class="sd-table">
+      <thead><tr><th>日期</th><th>结果</th><th>参考范围</th><th class="sd-hosp">医院</th></tr></thead>
+      <tbody>
+        {% for r, label, unit, hosp, why, ref in t.table|reverse %}{% set d = r.flag if r.is_abnormal else "none" %}
+        <tr>
+          <td>{{ r.sampled_at.strftime("%Y-%m-%d") }}</td>
+          <td class="{% if r.is_abnormal %}val-{{ d if d in ('high', 'low') else 'high' }}{% endif %}">{{ label }} {{ unit }}{% if r.is_abnormal %} {{ dir_mark[d] if d in dir_mark else "异常" }}{% endif %}</td>
+          <td>{{ ref or "—" }}</td>
+          <td class="sd-hosp">{{ hosp }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endfor %}
+  {% endfor %}
+
+  <section class="sd-block sd-foot">
+    <p>以上结果来自上传的检查单，由{{ app_name }}整理，请以医院的原始报告为准。<br>仅供参考，不能代替医生的诊断和治疗。</p>
+  </section>
+</article>
+{% endif %}
+{% endblock %}

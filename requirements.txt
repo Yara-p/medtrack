@@ -1,0 +1,29 @@
+# ---- 第 0–1 步：Web 骨架与数据库 ----
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlmodel>=0.0.45  # 时间字段规则以此版本为准
+jinja2>=3.1
+python-multipart>=0.0.9
+pydantic-settings>=2.4
+httpx>=0.27  # 本地 Ollama 客户端
+
+# ---- 第 4 步：图像预处理 ----
+# cv2 由 PaddleX 依赖的 opencv-contrib-python 提供（固定 4.10.0.84）；
+# 不要再装 opencv-python-headless，两者都提供 cv2，会互相覆盖
+imagehash>=4.3
+pillow>=10.0
+numpy>=1.26  # PaddleX 会把它限制在 2.3.x
+
+# ---- 第 5 步：OCR（CPU 版，Python 3.13 有官方 Windows wheel）----
+# 不要升级到 3.3.x：Windows 上开 oneDNN 会报 ConvertPirAttribute2RuntimeAttribute not support，
+# 关掉 oneDNN 又慢约 8 倍（一页 31 秒 vs 3.6 秒）
+paddlepaddle==3.2.2
+paddleocr==3.7.0
+
+# ---- PDF 上传：渲染页面 + 读取文字层（Apache-2.0 / BSD-3；不用 AGPL 的 PyMuPDF）----
+pypdfium2>=5.0
+
+rapidfuzz>=3.9  # 核对页名称推荐
+
+# 自动化测试
+pytest>=8.0

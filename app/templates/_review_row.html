@@ -1,0 +1,40 @@
+{# 确认页的一项。点这一行（按钮、链接除外）在左边原图上框出位置。 #}
+{% set bx = boxes.get(d.id) or [] %}
+{# 需要重点核对（黄色高亮）：识别有问题（红/黄，只修了单位写法的除外）且还没核对过，或按用户写法 / 名称不全按缩写匹配，
+   或识别把握低（review.row_reasons）。短原因写在名称下一行（手机上没有悬停提示），完整原因在 title 里 #}
+{% set reasons = row_reasons(d) %}
+{% set why = reasons|map(attribute="full")|list %}
+{% set check = why|length > 0 %}
+{# 拦着“确认提交”的行（红色未核对 / 没有对应指标）：提交被退回时页面跳到第一行 #}
+{% set blocking = (d.status == "red" and not d.checked) or (not d.item_code and not d.new_item) %}
+<tr id="item-{{ d.id }}"{% if blocking %} data-blocking{% endif %} class="review-row status-{{ d.status or 'ok' }}{% if d.checked %} is-checked{% endif %}{% if check %} needs-check{% endif %}"{% if check %} title="{{ why|join('；') }}"{% endif %}
+    {% if bx and d.image_id %}data-page="{{ d.image_id }}" data-boxes='{{ bx|tojson }}' tabindex="0"{% endif %}>
+  {# 用了自己新增的单位（base_code）：仍显示原来字典项目的名称，单位列显示新单位 #}
+  {% set shown = d.base_name if (d.base_code and d.base_name) else d.item_name %}
+  <td class="rv-name">
+    {# 核对页只用来核对，名称不加链接（指标说明在入库后的页面和指标追踪里看） #}
+    {% if d.base_code and d.base_name %}<span>{{ d.base_name }}</span>
+    {% elif d.item_code and d.match_source == "llm" %}<span>{{ d.item_name }}（{{ d.raw_name }}）</span>
+    {% elif d.item_code %}<span>{{ d.item_name }}</span>
+    {% elif d.new_item %}<span class="new-item">新建：{{ d.new_item.name }}</span>
+    {% elif ai_new_name(d) %}<span>{{ ai_new_name(d) }}（{{ d.raw_name }}）</span>
+    {% else %}<span>{{ d.raw_name }}</span>{% endif %}
+    {% if check %}<span class="rv-why" aria-hidden="true">{% for r in reasons|map(attribute="short")|unique %}{% if not loop.first %} · {% endif %}<span>{{ r }}</span>{% endfor %}</span><span class="visually-hidden">（需要重点核对：{{ why|join("；") }}）</span>{% endif %}
+  </td>
+  <td class="num">{% if d.abnormal and d.abnormal.is_abnormal %}{{ d.raw_value|replace("↑", "")|replace("↓", "") }}{% set dir = d.abnormal.direction %}
+    <span class="ab ab-{{ dir }}" title="{{ d.abnormal.reason }}">{% if dir == "high" %}↑{% elif dir == "low" %}↓{% else %}异常{% endif %}<span class="visually-hidden">{{ d.abnormal.reason }}</span></span>{% else %}{{ d.raw_value }}{% endif %}</td>
+  <td>{{ display_unit(d) }}</td>
+  {# 分段的参考范围：只列分段（是从同一段原文拆出来的），不再重复显示原文 #}
+  <td class="ref-cell">{% if not d.ref_options %}{{ d.ref_text or "" }}{% if d.ref_default %}<span class="muted raw-text">（成人标准，报告上未印）</span>{% endif %}{% else %}
+    <ul class="ref-options ref-options-only">{% for o in d.ref_options %}<li{% if o.default %} class="ref-default"{% endif %}{% if o.label_raw %} title="报告原文：{{ o.label_raw }}"{% endif %}>{{ o.label }}：{{ o.text }}{% if o.default %}（采用）{% endif %}</li>{% endfor %}</ul>{% endif %}</td>
+  <td class="rv-actions">
+    {% if editable %}
+    <button type="button" class="btn-quiet" hx-get="/reports/{{ report.id }}/review/items/{{ d.id }}/edit"
+            hx-target="#item-{{ d.id }}" hx-swap="outerHTML">修改</button>
+    {% if d.edited and (d.original_item or d.original) %}
+    <button type="button" class="btn-quiet" hx-post="/reports/{{ report.id }}/review/items/{{ d.id }}/undo"
+            hx-target="#review-body" hx-confirm="撤销对这一项的修改，恢复成识别出来的结果？">撤销修改</button>
+    {% endif %}
+    {% endif %}
+  </td>
+</tr>

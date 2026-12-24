@@ -1,0 +1,94 @@
+/* 健康总结 /summary（只在这个页面加载；颜色用 app.css 的变量）。 */
+.sum-head h1 { margin-bottom: 8px; }
+.sum-pick { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.sum-pick label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.sum-pick select, .sum-pick input[type=date] { font-size: 16px; min-height: 44px; }
+.sum-custom { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sum-custom[hidden] { display: none; }
+.sum-range { margin: 10px 0 0; color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sum-range .share-tools { margin-left: auto; }
+.sum-share { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 999px; border: 0;
+  background: linear-gradient(135deg, #6D28D9, #A855F7); color: #fff; font: inherit; font-size: 16px; font-weight: 700;
+  box-shadow: var(--shadow-sm); cursor: pointer; white-space: nowrap; }
+.sum-share svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sum-share[disabled], .sum-dl[disabled] { opacity: .6; cursor: progress; }
+.sum-range .share-tools { display: inline-flex; gap: 8px; }
+.sum-dl { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 16px; border-radius: 999px;
+  border: 2px solid #7C3AED; background: #fff; color: #6D28D9; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.sum-dl svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sum-share-status { margin: 6px 0 0; font-size: 13px; text-align: right; min-height: 0; }
+.sum-share-status:empty { display: none; }
+
+/* 顶部四个数：实心色块（和下面白色的指标卡片区分开） */
+.sum-stats { list-style: none; padding: 0; margin: 18px 0 6px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.sum-stats li { border-radius: var(--radius-lg, 16px); padding: 14px 8px; text-align: center; color: #fff; box-shadow: var(--shadow-sm); }
+.sum-stats b { display: block; font-size: 28px; line-height: 1.2; }
+.sum-stats span { font-size: 14px; font-weight: 600; opacity: .95; }
+.sum-stats .st-better { background: linear-gradient(135deg, #0F766E, #13945F); }
+.sum-stats .st-worse { background: linear-gradient(135deg, #B42318, #D9483B); }
+.sum-stats .st-persist { background: linear-gradient(135deg, #B45309, #D97706); }
+.sum-stats .st-stable { background: linear-gradient(135deg, #475569, #64748B); }
+.sum-how { font-size: 13px; margin: 6px 0 16px; }
+
+.sum-ai { margin: 6px 0 20px; }
+.sum-ai-form { display: flex; justify-content: center; margin: 0; }
+.sum-ai-btn { min-width: 220px; }
+.sum-ai-out { background: var(--surface); border-radius: var(--radius-lg, 16px); box-shadow: var(--shadow-sm); padding: 12px 16px; margin-bottom: 14px; }
+.sum-ai-out h2 { font-size: 18px; margin: 0 0 6px; }
+.sum-ai-md h3 { font-size: 16px; margin: 12px 0 6px; }
+.sum-ai-md p, .sum-ai-md li { line-height: 1.7; }
+.sum-ai-md ul, .sum-ai-md ol { padding-left: 1.4em; margin: 4px 0 8px; }
+.sum-ai-wait { color: var(--accent); }
+.sum-ai-warn { background: var(--check-bg, #FFF4C2); border-left: 4px solid var(--check-bar, #E0A800); padding: 8px 10px; border-radius: 8px; font-size: 14px; }
+.sum-ai-foot { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+.sum-ai-err { color: var(--high); }
+
+.sum-sec { margin: 0 0 22px; }
+.sum-sec h2 { font-size: 18px; margin: 0 0 10px; }
+.sum-sub { font-size: 13px; margin: -4px 0 10px; }
+.sum-fold > summary { cursor: pointer; list-style: none; }
+.sum-fold > summary::-webkit-details-marker { display: none; }
+.sum-fold > summary h2 { display: inline; }
+.sum-fold > summary::after { content: " ▾"; color: var(--muted); }
+.sum-fold[open] > summary::after { content: " ▴"; }
+.sum-fold > summary + * { margin-top: 10px; }
+
+.sum-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+@media (min-width: 900px) { .sum-list { grid-template-columns: 1fr 1fr; align-items: start; } }
+.sum-item { background: var(--surface); border-radius: var(--radius-lg, 16px); box-shadow: var(--shadow-sm); padding: 12px 14px; border-left: 4px solid var(--rule); break-inside: avoid; }
+.sum-item.k-worse { border-left-color: var(--high); }
+.sum-item.k-persist { border-left-color: #C2410C; }
+.sum-item.k-border { border-left-color: #E0A800; }
+.sum-item.k-better { border-left-color: var(--accent); }
+.sum-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sum-name { font-weight: 700; color: var(--accent); font-size: 16px; }
+.sum-tag { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; white-space: nowrap; background: #EEF2F2; color: var(--muted); }
+.sum-tag.t-worse { background: #FDECEC; color: var(--high); }
+.sum-tag.t-persist { background: #FFEDD5; color: #C2410C; }
+.sum-tag.t-border { background: var(--check-bg, #FFF4C2); color: #8A6300; }
+.sum-tag.t-better { background: var(--accent-soft, #DCF5EA); color: var(--accent); }
+.sum-vals { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 4px; }
+.sum-pt { display: inline-flex; flex-direction: column; }
+.sum-pt time { font-size: 12px; color: var(--muted); }
+.sum-pt > span { font-size: 17px; }
+.sum-arrow { color: var(--muted); font-size: 18px; }
+.sum-meta { font-size: 13px; color: var(--muted); margin: 0; }
+.sum-note { color: #8A6300; }
+.sum-advice { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--rule); font-size: 14px; }
+.sum-advice p { margin: 0 0 6px; line-height: 1.65; }
+.sum-advice ol { margin: 0 0 6px; padding-left: 1.4em; line-height: 1.65; }
+.sum-ai-note { color: var(--muted); font-size: 12px; }
+.sum-more { font-size: 14px; display: inline-block; min-height: 32px; padding-top: 4px; }
+
+@media (max-width: 600px) {
+  .sum-stats { gap: 6px; }
+  .sum-stats b { font-size: 22px; }
+  .sum-stats span { font-size: 12px; }
+}
+
+/* 生成分享 PDF 时（share.js 给 #share-doc 加 sd-capture，按 1024 宽的窗口截图）：固定 720 宽、单列 */
+.sum-doc.sd-capture { width: 720px; max-width: none; }
+.sd-capture .sum-list { grid-template-columns: 1fr; }
+.sd-capture .sum-item, .sd-capture .sum-stats li, .sd-capture .sum-ai-out { box-shadow: none; }
+.sd-capture .sum-item { border: 1px solid #E1E8E8; border-left-width: 4px; }
+.sd-capture .sum-head { padding-bottom: 4px; }

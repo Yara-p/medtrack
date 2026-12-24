@@ -1,0 +1,10 @@
+﻿code,name_cn,site,unit,keywords,normal_low,normal_high,note
+IMT,颈动脉内中膜厚度,CAROTID,mm,内中膜厚|内中膜厚度|IMT|内-中膜厚度,,1.0,常用标准：<1.0 mm 正常，1.0–1.5 mm 增厚，≥1.5 mm 多为斑块（需要用户核对）
+BMD_T_LUMBAR,腰椎骨密度 T 值,BONE,,腰椎,-1.0,,WHO：≥-1.0 正常，-1.0～-2.5 骨量减少，≤-2.5 骨质疏松（用正则从原文取）
+BMD_T_HIP,髋部骨密度 T 值,BONE,,髋关节|股骨颈|全髋|髋部,-1.0,,同上
+THYROID_VOL,甲状腺体积,THYROID,mL,甲状腺体积|甲状腺总体积,,,成人参考范围各医院不同，只画趋势
+PROSTATE_VOL,前列腺体积,PROSTATE,mL,前列腺体积,,,
+SPLEEN_THICK,脾脏厚度,LIVER_GB,mm,脾厚|脾脏厚|脾厚度,,40,常用：脾厚 >40 mm 提示脾大（需要用户核对）
+EF,左室射血分数,HEART,%,射血分数|EF|LVEF,50,,常用：≥50% 正常（需要用户核对）
+ENDOMETRIUM,子宫内膜厚度,GYN,mm,内膜厚|内膜厚度|子宫内膜厚,,,随月经周期变化，趋势只供参考
+FATTY_LIVER,脂肪肝程度,LIVER_GB,级,脂肪肝,,,1 = 轻度，2 = 中度，3 = 重度（用正则从结论取）

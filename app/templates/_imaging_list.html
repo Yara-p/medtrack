@@ -1,0 +1,25 @@
+{# 已入库的影像检查（ImagingExam）列表：检查单页和成员的影像报告时间线都用。
+   im_list = 检查列表；im_findings = {检查 id: [ImagingFinding]}；im_measures = {检查 id: [ImagingMeasure]}；
+   measure_defs = {编码: Measure}；im_link = 显示“查看检查单”链接；im_hospital = 显示医院。结论原文显示出来，所见收起。 #}
+<ul class="im-list">
+  {% for x in im_list %}
+  <li class="im-card">
+    <h3 class="im-title">{{ x.title or "影像检查" }}</h3>
+    <p class="im-meta"><span class="im-tag im-mod">{{ x.modality }}</span>{% for s in x.sites or [] %}<a class="im-tag im-tag-link" href="/imaging/site/{{ s }}?member={{ x.member_id }}" title="{{ site_names.get(s, s) }}的前后对比">{{ site_names.get(s, s) }} ›</a>{% endfor %}
+      <span class="im-date">{{ x.exam_date.date().isoformat() }}{% if im_hospital and x.hospital_name %} · {{ x.hospital_name }}{% endif %}</span></p>
+    <div class="im-sec im-conc"><h4>结论 / 提示</h4><p class="im-text">{{ x.conclusion or "（没有）" }}</p></div>
+    {% set hs = imaging_hints(x.conclusion) %}
+    {% if hs %}<div class="im-hint" role="note"><b>报告里的建议</b>
+      <ul>{% for h in hs %}<li{% if h.kind == "grade" %} class="im-hint-grade"{% endif %}>{{ h.text }}</li>{% endfor %}</ul></div>{% endif %}
+    {% set fs = im_findings.get(x.id) or [] %}
+    {% if fs %}<div class="im-sec"><h4>病灶（{{ fs|length }}）</h4>
+      <ul class="im-findings">{% for f in fs %}<li>{{ lesion_line(f, site_names) }}</li>{% endfor %}</ul></div>{% endif %}
+    {% set mss = (im_measures or {}).get(x.id) or [] %}
+    {% if mss %}<div class="im-sec"><h4>测量值</h4>
+      <ul class="im-findings">{% for m in mss %}{% set d = measure_defs.get(m.code) %}{% set st = measure_status(m, d) %}
+        <li>{{ d.name if d else m.code }}{% if m.side %}（{{ m.side }}）{% endif %} {{ measure_value(m, d) }}{% if st %} <span class="val-{{ st }}">{{ "偏高" if st == "high" else "偏低" }}</span>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+    {% if x.findings %}<details class="im-sec im-find"><summary>所见</summary><p class="im-text">{{ x.findings }}</p></details>{% endif %}
+    {% if im_link %}<a class="text-link" href="/reports/{{ x.report_id }}">查看检查单</a>{% endif %}
+  </li>
+  {% endfor %}
+</ul>

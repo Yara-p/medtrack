@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}检查单 · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">检查单</h1>
+  <span class="action-bar"><a class="btn-primary" href="/upload">上传检查单</a>
+    <a class="text-link" href="/reports/manual">手动录入</a></span>
+</div>
+{% if message %}<p class="notice" role="status">{{ message }}</p>{% endif %}
+
+{% if rows or kind %}
+{# 排序：默认按上传时间；点一下 = 按采样时间新→旧，再点 = 旧→新，来回切换。
+   有影像报告时左边加筛选：全部 / 化验 / 影像（体检报告两种都有，两边都列出） #}
+{% set next_sort = "sampled_asc" if sort == "sampled_desc" else "sampled_desc" %}
+{% set kq = ("&kind=" ~ kind) if kind else "" %}
+{% set sq = ("sort=" ~ sort ~ "&") if sort != "uploaded" else "" %}
+<div class="rep-sort-bar">
+  {% if has_imaging or kind %}
+  <nav class="rep-kinds" aria-label="按类型筛选">
+    <a class="rep-kind" href="/reports{{ ('?sort=' ~ sort) if sort != 'uploaded' else '' }}" {% if not kind %}aria-current="true"{% endif %}>全部</a>
+    {% for k, label in kind_filters.items() %}<a class="rep-kind" href="/reports?{{ sq }}kind={{ k }}" {% if kind == k %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  <a class="rep-sort rs-{{ sort }}{% if sort != 'uploaded' %} is-on{% endif %}" href="/reports?sort={{ next_sort }}{{ kq }}"
+     aria-label="按采样时间排序{{ '（现在：新的在上）' if sort == 'sampled_desc' else ('（现在：旧的在上）' if sort == 'sampled_asc' else '') }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path class="rs-down" d="M7 4v15m0 0l-3.5-3.5M7 19l3.5-3.5"/>
+      <path class="rs-up" d="M17 20V5m0 0l-3.5 3.5M17 5l3.5 3.5"/>
+    </svg>按采样时间</a>
+</div>
+{% if not rows %}<p class="muted">没有{{ kind_filters[kind] }}类的检查单。</p>{% endif %}
+<ul class="report-list">
+  {% for r, pages, sampled in rows %}
+  <li>
+    <a class="report-row" href="/reports/{{ r.id }}">
+      {% if pages %}<img class="report-thumb" src="{{ img_url(pages[0], 'thumb') }}" alt="" loading="lazy">{% endif %}
+      <span class="report-main">
+        {% set hosp = r.hospital_name or ((r.draft_json or {}).get("meta") or {}).get("hospital_name") %}
+        <span class="report-title">
+          {% if imaging_titles.get(r.id) %}{{ imaging_titles[r.id] }}{% if sampled %}，{{ sampled.strftime("%Y-%m-%d") }}{% endif %}
+          {% else %}{{ hosp or "医院待识别" }}{% if sampled %}，采样 {{ sampled.strftime("%Y-%m-%d") }}{% endif %}{% endif %}
+        </span>
+        <span class="member-meta">{% if kinds[r.id] %}<span class="kind-tag kind-{{ kinds[r.id] }}">{{ kind_labels[kinds[r.id]] }}</span>{% endif %}{% if imaging_titles.get(r.id) and hosp %}{{ hosp }} · {% endif %}{% if (r.draft_json or {}).get("source") == "manual" %}手动录入于{% else %}{{ pages|length }} 页，上传于{% endif %} {{ r.created_at|localtime }}</span>
+      </span>
+      <span class="status-tag status-{{ r.status.value }}">{{ status_labels[r.status] }}</span>
+    </a>
+    {% if r.status.value != "processing" %}
+    <form method="post" action="/reports/{{ r.id }}/delete" class="report-del"
+          data-danger="删除这份检查单？"{% set notes = (["已上传的结果会一起删除。"] if r.status.value == 'confirmed' else []) + (["这份检查单新建的 " ~ unused[r.id] ~ " 个指标（别处没有用到）也会一起删除。"] if unused[r.id] else []) %}{% if notes %} data-danger-note="{{ notes|join('') }}"{% endif %}>
+      {% if sort != "uploaded" %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+      {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+      <button type="submit" class="btn-quiet danger">删除</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="lede">还没有检查单。拍下化验单或 B 超、CT 等报告上传，同一份检查单的多页可以一起传。</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{# 识别进度：每 2 秒刷新。进度条按已完成的页数和这次的实际速度估算（services/progress.py） #}
+<div class="processing" role="status"
+     hx-get="/reports/{{ report.id }}/status" hx-trigger="every 2s" hx-swap="outerHTML">
+  <div class="proc-main">
+    <div class="proc-top">
+      <span class="spinner" aria-hidden="true"></span>
+      <span class="proc-label">{% if queued %}排队中：前面还有检查单在识别，轮到这份后自动开始{% else %}{{ prog.label }}{% endif %}</span>
+      <a class="text-link processing-redo" href="/upload">重新上传</a>
+    </div>
+    {% if not queued %}
+    <div class="proc-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ prog.percent }}"
+         aria-label="识别进度"><span style="width: {{ prog.percent }}%"></span></div>
+    <p class="proc-eta"><span>{{ prog.percent }}%</span><span>{{ prog.remaining_text }}</span></p>
+    <p class="proc-hint">一般每页半分钟左右，可以先离开这个页面，识别会继续。</p>
+    {% endif %}
+  </div>
+  <noscript><a class="text-link" href="/reports/{{ report.id }}">刷新</a></noscript>
+</div>

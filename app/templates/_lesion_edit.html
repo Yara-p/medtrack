@@ -1,0 +1,36 @@
+{# 修改 / 添加一个病灶。form = 用户刚提交、有错误时的内容；否则显示病灶当前的内容。用户填的直接采用。 #}
+{% set f = form or les %}
+<form class="im-les-form" hx-post="/reports/{{ report.id }}/review/imaging/{{ e.id }}/lesions/{{ 0 if is_new else les.id }}"
+      hx-target="#imaging-body">
+  <h4>{{ "添加病灶" if is_new else "修改病灶：" ~ (les.name or les.kind) }}</h4>
+  {% if les.quote %}<p class="muted im-les-quote">原句：{{ les.quote }}</p>{% endif %}
+  <div class="im-les-grid">
+    <label class="field"><span>部位</span>
+      <select name="site"><option value="">（不确定）</option>
+        {% for s in all_sites %}<option value="{{ s.code }}" {% if f.site == s.code %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      </select></label>
+    <label class="field"><span>类型</span>
+      <select name="kind"><option value="">按名称自动判断</option>
+        {% for k in lesion_kinds %}<option value="{{ k }}" {% if f.kind == k %}selected{% endif %}>{{ k }}</option>{% endfor %}
+      </select></label>
+    <label class="field"><span>左右</span>
+      <select name="side"><option value="">（没有写）</option>
+        {% for s in sides %}<option value="{{ s }}" {% if f.side == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select></label>
+    <label class="field"><span>病灶名称</span><input name="name" value="{{ f.name or '' }}" maxlength="200" placeholder="例如：低回声结节"></label>
+    <label class="field"><span>位置</span><input name="location" value="{{ f.location or '' }}" maxlength="200"></label>
+    <label class="field"><span>数量</span><input name="count" value="{{ f.count or '' }}" maxlength="200" placeholder="单发 / 多个"></label>
+    <label class="field"><span>大小</span><input name="size" value="{{ f.size or '' }}" maxlength="200" placeholder="例如：4x4x3mm、1.2×0.8cm"></label>
+    <label class="field"><span>分级</span><input name="grade" value="{{ f.grade or '' }}" maxlength="200" placeholder="例如：TI-RADS 3类"></label>
+    <label class="field"><span>回声 / 密度</span><input name="echo" value="{{ f.echo or '' }}" maxlength="200"></label>
+    <label class="field"><span>边界</span><input name="margin" value="{{ f.margin or '' }}" maxlength="200"></label>
+    <label class="field"><span>形态</span><input name="shape" value="{{ f.shape or '' }}" maxlength="200"></label>
+    <label class="field"><span>钙化</span><input name="calcification" value="{{ f.calcification or '' }}" maxlength="200"></label>
+    <label class="field"><span>血流</span><input name="blood_flow" value="{{ f.blood_flow or '' }}" maxlength="200"></label>
+  </div>
+  {% for k, msg in errors.items() %}<p class="form-error">{{ msg }}</p>{% endfor %}
+  <div class="action-bar">
+    <button type="submit" class="btn-primary">保存</button>
+    <button type="button" class="btn-secondary" onclick="this.closest('form').remove()">取消</button>
+  </div>
+</form>

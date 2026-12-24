@@ -1,0 +1,27 @@
+# 可选的 Docker 启动方式（第 11 步）。需要 Docker Desktop，先运行 scripts\make_cert.ps1 生成证书。
+#   cd path\to\medtrack
+#   docker compose up -d --build
+# 数据库、上传文件都在项目目录里（和直接运行共用），PaddleOCR 模型放在 paddlex-models 卷里。
+# 注意：不要同时用 start.ps1 和 Docker 打开同一个 health.db。
+services:
+  medtrack:
+    build: .
+    ports:
+      - "8443:8443"
+    env_file: .env
+    environment:
+      LLM_BASE_URL: http://host.docker.internal:11434   # 宿主机上的 Ollama
+      DATABASE_URL: sqlite:////app/data/health.db
+      UPLOAD_DIR: /app/uploads
+      COOKIE_SECURE: "1"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/uploads
+      - ./certs:/app/certs:ro
+      - paddlex-models:/root/.paddlex
+    restart: unless-stopped
+
+volumes:
+  paddlex-models:

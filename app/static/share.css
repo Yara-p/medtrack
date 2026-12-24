@@ -1,0 +1,63 @@
+/* 分享 PDF 页（/trends/share）。#share-doc 是 PDF 的内容：预览时随屏幕宽度，生成 PDF 时（.sd-capture）固定 720px。 */
+.share-tools { margin-bottom: 18px; }
+.share-back { margin: 0 0 6px; font-size: 14px; }
+.share-tools h1 { margin: 0 0 4px; }
+.share-lede { margin: 0 0 12px; }
+.share-opts { border: 0; margin: 0 0 14px; padding: 12px 14px; background: var(--surface); border-radius: var(--radius-lg, 16px);
+  box-shadow: var(--shadow-sm); display: flex; flex-wrap: wrap; gap: 2px 18px; }
+.share-opts legend { float: left; width: 100%; padding: 0; margin-bottom: 2px; font-weight: 600; font-size: 14px; color: var(--muted); }
+.share-opts label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.share-opts input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.share-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; min-width: 200px;
+  padding: 0 24px; font-size: 16px; }
+.share-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.share-btn[disabled] { opacity: .6; cursor: progress; }
+.share-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.share-dl { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px;
+  border-radius: 999px; border: 2px solid #7C3AED; background: #fff; color: #6D28D9; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.share-dl svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.share-dl[disabled] { opacity: .6; cursor: progress; }
+.share-status { margin: 8px 0 0; font-size: 14px; min-height: 1.4em; }
+.share-preview-label { margin: 18px 0 6px; font-size: 13px; color: var(--muted); letter-spacing: .1em; }
+
+.share-doc { background: #fff; color: #1F2D33; border-radius: 8px; box-shadow: var(--shadow); padding: 20px 18px; max-width: 760px;
+  font-size: 14px; line-height: 1.5; }
+.share-doc.sd-capture { width: 720px; max-width: none; padding: 0; box-shadow: none; border-radius: 0; }
+.sd-block { padding: 6px 0 14px; background: #fff; }
+.sd-block + .sd-block { border-top: 1px solid #E1E8E8; padding-top: 12px; }
+.sd-capture .sd-block + .sd-block { border-top: 0; }
+.sd-brand { margin: 0; font-size: 12px; color: #0F766E; font-weight: 600; letter-spacing: .05em; }
+.sd-head h2 { margin: 2px 0 4px; font-size: 22px; }
+.sd-profile { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.sd-profile:empty { display: none; }
+.sd-meta { margin: 6px 0 0; font-size: 12px; color: #5F6F76; }
+.sd-sec { margin: 0 0 6px; font-size: 16px; color: #0F766E; }
+.sd-item-name { margin: 0 0 4px; font-size: 15px; }
+.sd-count { margin-left: 8px; font-size: 12px; font-weight: normal; color: #5F6F76; }
+.sd-chart img { display: block; width: 100%; height: auto; }
+.sd-chart:empty { min-height: 120px; }
+.sd-med-list { margin: 0; padding: 0; list-style: none; }
+.sd-med-list li { padding: 3px 0; }
+.sd-med-list .pill-ico { margin-right: 4px; }
+.sd-med-when { margin-left: 6px; color: #5F6F76; font-size: 13px; }
+.sd-note { margin: 4px 0 0; font-size: 12px; color: #5F6F76; }
+.sd-qual { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; padding: 0; list-style: none; font-size: 13px; }
+.sd-qual li { padding: 2px 8px; border-radius: 6px; background: #F0F7F6; }
+.sd-qual li.qual-high, .sd-qual li.qual-abnormal { background: #FDECEC; color: var(--high); }
+.sd-qual li.qual-low { background: #E8EEFC; color: var(--low); }
+.sd-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+.sd-table th { text-align: left; font-weight: 600; color: #5F6F76; background: #F0F7F6; padding: 4px 6px; }
+.sd-table td { padding: 4px 6px; border-bottom: 1px solid #EEF2F2; vertical-align: top; }
+.sd-table td.val-high { color: var(--high); font-weight: 600; }
+.sd-table td.val-low { color: var(--low); font-weight: 600; }
+.sd-foot p { margin: 0; font-size: 12px; color: #5F6F76; }
+
+/* 勾掉的个人信息：不显示，也就不会画进 PDF */
+.hide-name .sd-name, .hide-sexage .sd-sexage, .hide-body .sd-body, .hide-hosp .sd-hosp, .hide-meds .sd-meds { display: none; }
+
+@media (max-width: 600px) {
+  .share-doc { padding: 14px 12px; font-size: 13px; }
+  .share-btn, .share-dl { flex: 1 1 0; min-width: 0; }
+  .sd-table { font-size: 12px; }
+  .sd-table th, .sd-table td { padding: 4px 3px; }
+}

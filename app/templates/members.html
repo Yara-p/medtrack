@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}家庭成员 · {{ app_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">家庭成员</h1>
+  <a class="btn-primary" href="/members/new">添加成员</a>
+</div>
+{% if message %}<p class="notice" role="status">{{ message }}</p>{% endif %}
+
+{% if members %}
+<ul class="member-list">
+  {% for m in members %}
+  <li>
+    <div class="member-main">
+      <span class="member-name">{{ m.name }}</span>
+      {% set age = m.age_at(today) %}
+      {% set parts = ["男" if m.gender.value == "male" else "女"] %}
+      {% if age is not none %}{% set _ = parts.append(age ~ " 岁") %}{% endif %}
+      {% if m.relation %}{% set _ = parts.append(m.relation if m.relation in ("本人", "自己") else holder ~ "的" ~ m.relation) %}{% endif %}
+      <span class="member-meta">{{ parts|join("，") }}</span>
+      {% set bi = body_info(m, age) %}
+      {% if bi.height or bi.weight %}<span class="member-meta">{% if bi.height %}身高 {{ bi.height }} cm{% endif %}{% if bi.height and bi.weight %}，{% endif %}{% if bi.weight %}体重 {{ bi.weight }} kg{% endif %}{% if bi.bmi %}，BMI {{ bi.bmi }}{% if bi.cls %}（{{ bi.cls.label }}）{% endif %}{% endif %}</span>{% endif %}
+      <span class="member-meta">{{ report_counts.get(m.id, 0) }} 份报告</span>
+    </div>
+    <div class="member-actions">
+      <a href="/members/{{ m.id }}/edit">编辑</a>
+      {% if report_counts.get(m.id, 0) == 0 %}
+      <form method="post" action="/members/{{ m.id }}/delete"
+            data-danger="删除家庭成员“{{ m.name }}”？">
+        <button type="submit" class="btn-quiet danger">删除</button>
+      </form>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="lede">还没有家庭成员。添加后，上传的检查单会按姓名和性别自动归到对应成员。</p>
+{% endif %}
+{% endblock %}

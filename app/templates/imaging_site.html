@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ site_name }}前后对比 · {{ app_name }}{% endblock %}
+{% block head %}{% if charts %}
+<script src="{{ url_for('static', path='vendor/echarts-6.0.0.min.js') }}" defer></script>
+<script src="{{ url_for('static', path='imaging_trend.js') }}?v=2" defer></script>
+{% endif %}{% endblock %}
+{% block content %}
+{# 同一部位前后对比（影像检查第 3 步）：趋势图（病灶最大径、分级、测量值）+ 历次结论。数据来自确认提交后的影像检查。 #}
+<a class="back" href="/imaging{% if trend_member %}?member={{ trend_member.id }}{% endif %}">返回影像报告</a>
+{% if not trend_member %}
+<h1>{{ site_name }}前后对比</h1>
+<p class="muted">还没有家庭成员。</p>
+{% else %}
+<h1>{{ trend_member.name }}的{{ site_name }}检查 · 前后对比</h1>
+{% if not exams %}
+<p class="muted">还没有{{ site_name }}的影像检查。</p>
+{% else %}
+<p class="muted">共 {{ exams|length }} 次检查{% if exams|length > 1 %}（{{ exams[-1].exam_date.date().isoformat() }} 至 {{ exams[0].exam_date.date().isoformat() }}）{% endif %}。数值都摘自报告原文；点图上的点打开那份检查单。</p>
+{% if charts %}
+<section class="im-chart-grid" aria-label="趋势图">
+  {% for c in charts %}
+  <article class="im-chart-card">
+    <h3>{{ c.title }}{% if c.unit and c.unit != "类" %}（{{ c.unit }}）{% endif %}</h3>
+    {% if c.note %}<p class="muted">{{ c.note }}</p>{% endif %}
+    {% if c.normal_high is not none %}<p class="muted">参考：&lt; {{ c.normal_high }} {{ c.unit }}（常用标准，仅供参考）</p>
+    {% elif c.normal_low is not none %}<p class="muted">参考：≥ {{ c.normal_low }}{{ (" " ~ c.unit) if c.unit else "" }}（常用标准，仅供参考）</p>{% endif %}
+    <div class="im-chart" data-chart='{{ c|tojson }}' role="img" aria-label="{{ c.title }}：{% for p in c.points %}{{ p.d }} {{ p.label }}{% if not loop.last %}，{% endif %}{% endfor %}"></div>
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+<p class="muted">这些检查里没有可以画趋势的数值（病灶大小、分级或测量值）。</p>
+{% endif %}
+<h2 class="stored-all-title">历次结论（新的在上）</h2>
+{% set im_list, im_link, im_hospital = exams, True, True %}
+{% include "_imaging_list.html" %}
+{% endif %}
+{% endif %}
+{% endblock %}

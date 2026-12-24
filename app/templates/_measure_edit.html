@@ -1,0 +1,24 @@
+{# 修改 / 添加一个测量值。用户填的直接采用。 #}
+{% set f = form or x %}
+<form class="im-les-form" hx-post="/reports/{{ report.id }}/review/imaging/{{ e.id }}/measures/{{ 0 if is_new else x.id }}"
+      hx-target="#imaging-body">
+  <h4>{{ "添加测量值" if is_new else "修改测量值" }}</h4>
+  {% if x.quote %}<p class="muted im-les-quote">原句：{{ x.quote }}</p>{% endif %}
+  <div class="im-les-grid">
+    <label class="field"><span>测量项</span>
+      <select name="code"><option value="">请选择</option>
+        {% for d in measure_defs.values() %}<option value="{{ d.code }}" {% if f.code == d.code %}selected{% endif %}>{{ d.name }}{% if d.unit %}（{{ d.unit }}）{% endif %}</option>{% endfor %}
+      </select></label>
+    <label class="field"><span>左右</span>
+      <select name="side"><option value="">不分</option>
+        {% for s in ["左", "右"] %}<option value="{{ s }}" {% if f.side == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select></label>
+    <label class="field"><span>数值</span><input name="value" inputmode="decimal" value="{{ f.value if f.value is not none else '' }}" maxlength="20"></label>
+  </div>
+  <small class="muted">脂肪肝程度填 1（轻度）、2（中度）、3（重度）；单位按测量项。</small>
+  {% for k, msg in errors.items() %}<p class="form-error">{{ msg }}</p>{% endfor %}
+  <div class="action-bar">
+    <button type="submit" class="btn-primary">保存</button>
+    <button type="button" class="btn-secondary" onclick="this.closest('form').remove()">取消</button>
+  </div>
+</form>

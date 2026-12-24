@@ -1,0 +1,550 @@
+{% extends "base.html" %}
+{% block title %}核对检查单 · {{ app_name }}{% endblock %}
+{% block content %}
+<a class="back" href="/reports/{{ report.id }}">返回检查单</a>
+<div class="page-head">
+  <h1 class="page-title">核对检查单</h1>
+  {% if reviewed %}<span class="status-tag status-confirmed">已审核，未入库</span>{% else %}<span class="status-tag status-pending_review">待确认</span>{% endif %}
+</div>
+{% if reviewed %}<p class="notice">已审核完成，但还没有入库：同一天已有这位成员的结果，<a class="text-link" href="/reports/{{ report.id }}/review/store">去选择保留哪些</a>，或修改后再点“确认并入库”。</p>{% endif %}
+{% if message %}<p class="notice" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+
+<div class="review-layout{% if not review_pages %} no-images{% endif %}">
+  {% if review_pages %}
+  <aside class="review-images" aria-label="原图">
+    <details class="rv-img-toggle" open>
+      <summary>原图</summary>
+      {% if review_pages|length > 1 %}
+      <div class="rv-tabs" role="tablist">
+        {% for p in review_pages %}<button type="button" role="tab" data-show="{{ p.id }}" {% if loop.first %}aria-selected="true"{% endif %}>第 {{ p.page_no }} 页</button>{% endfor %}
+      </div>
+      {% endif %}
+      {% for p in review_pages %}
+      <figure class="rv-page" id="rv-page-{{ p.id }}" data-w="{{ p.width or 0 }}" data-h="{{ p.height or 0 }}" {% if not loop.first %}hidden{% endif %}>
+        {# 缩放和移动的控件都在图片外面，不挡图：右边上下拖动条、下面左右拖动条、再下面缩放条 #}
+        <div class="rv-zoom-frame">
+          <div class="rv-img-wrap">
+            <div class="rv-zoom-stage">
+              <img src="{{ img_url(p) }}" alt="第 {{ p.page_no }} 页" draggable="false" {% if p.width %}width="{{ p.width }}" height="{{ p.height }}"{% endif %}>
+              <div class="rv-hl-layer" aria-hidden="true"></div>
+            </div>
+          </div>
+          <input type="range" class="rv-pan rv-pan-y" orient="vertical" min="0" max="1000" value="0" aria-label="上下移动" disabled>
+          <input type="range" class="rv-pan rv-pan-x" min="0" max="1000" value="0" aria-label="左右移动" disabled>
+        </div>
+        <figcaption class="rv-zoom-bar">
+          <button type="button" data-zoom="out" aria-label="缩小">－</button>
+          <input type="range" class="rv-zoom-range" min="100" max="500" step="5" value="100" aria-label="缩放">
+          <button type="button" data-zoom="in" aria-label="放大">＋</button>
+          <button type="button" data-zoom="reset" class="rv-zoom-reset" disabled>还原</button>
+          <a class="text-link" href="{{ img_url(p) }}" target="_blank" rel="noopener">点击查看大图</a>
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </details>
+  </aside>
+  {% endif %}
+
+  <section class="review-main">
+    <p class="rv-lead">请核对以下识别到的信息：</p>
+    <form method="post" action="/reports/{{ report.id }}/review/meta" class="rv-meta" id="rv-meta-form">
+      <h2>患者信息</h2>
+      <div class="rv-meta-grid">
+        <div class="rv-patient"><label class="field"><span>姓名</span>
+          <select name="member_id" autocomplete="off">
+            <option value="">请选择</option>
+            {% if missing_name %}<option value="new" selected>新建：{{ missing_name }}</option>{% endif %}
+            {% for m in member_choices %}<option value="{{ m.id }}" {% if not missing_name and suggested_member == m.id %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+          </select></label>
+          {% if missing_name %}
+          <div class="rv-new-member">
+            <small class="issue issue-yellow">没有“{{ missing_name }}”这个家庭成员，确认时会自动新建（只填姓名和性别）；如果是已有成员，请在上面改选。</small>
+            <label class="rv-new-sex"><span>性别</span>
+              <select name="new_gender" aria-label="新成员的性别">
+                {% if not missing_sex %}<option value="">请选择</option>{% endif %}
+                <option value="male" {% if missing_sex == "male" %}selected{% endif %}>男</option>
+                <option value="female" {% if missing_sex == "female" %}selected{% endif %}>女</option>
+              </select></label>
+          </div>
+          {% endif %}
+        </div>
+        {# 没识别到采样日期：一打开就高亮“必填”；点“确认提交”时还空着 → 按钮旁报错并跳到这里 #}
+        <label class="field rv-date{% if not meta.sampled_at %} is-required{% endif %}" id="rv-date-field"><span>采样日期{% if not meta.sampled_at %} <b class="rv-req">必填</b>{% endif %}</span>
+          <input type="date" name="sampled_at" value="{{ (meta.sampled_at or '')[:10] }}" max="{{ today.isoformat() }}">
+          {% if not meta.sampled_at %}<small class="rv-req-note">报告上没有识别到采样日期，请对照原图填写</small>{% endif %}
+          {% if meta.sampled_at_issue and meta.sampled_at_issue.level == "red" %}<small class="issue issue-red">{{ meta.sampled_at_issue.message }}</small>{% endif %}
+          {% if meta.sampled_at_candidates|length > 1 and not meta.sampled_at_user %}
+          <small>可能是：{% for c in meta.sampled_at_candidates %}<button type="button" class="link-btn" data-fill-time="{{ c[:10] }}">{{ c[:10] }}</button>{% if not loop.last %} 或 {% endif %}{% endfor %}</small>
+          {% endif %}
+        </label>
+        <label class="field"><span>医院</span><input name="hospital_name" value="{{ meta.hospital_name or '' }}" maxlength="128"></label>
+      </div>
+    </form>
+
+    <div id="review-body">{% include "_review_body.html" %}</div>
+    <div id="imaging-body">{% include "_review_imaging.html" %}</div>
+    {# 保存 / 确认提交放在最下方（添加漏掉的项目下面），通过 form= 提交上面的患者信息表单 #}
+    <div class="action-bar rv-final">
+      {% if not manual %}
+      <form method="post" action="/reports/{{ report.id }}/start" class="rv-reocr"
+            onsubmit="return confirm('重新识别整份检查单？本页做过的修改都会丢失，大约每页半分钟。');">
+        <button type="submit" class="btn-secondary">重新识别检查单</button>
+      </form>
+      {% endif %}
+      <button type="submit" form="rv-meta-form" class="btn-secondary">保存</button>
+      <button type="submit" form="rv-meta-form" class="btn-primary" formaction="/reports/{{ report.id }}/review/confirm" data-confirm-submit>确认提交</button>
+      <p class="form-error rv-final-error" role="alert" hidden></p>
+    </div>
+  </section>
+</div>
+
+<script type="application/json" id="item-catalog">{{ catalog|tojson }}</script>
+<script src="{{ url_for('static', path='item_suggest.js') }}"></script>
+<script>
+// 修改框：单位列表（自制下拉：字典单位只能选；自己新增的单位右侧有“编辑”“删除”）、“手动创建新单位和范围…”、
+// 带英文名称的“是不是这个”。表单由 HTMX 插入，用事件委托。
+// 单位和参考范围绑定：选自己新增的单位 → 参考范围换成它的；改回字典单位 → 恢复报告上的参考范围。
+// 选着某个新增单位时手改参考范围，只记在这个单位上。新增单位不改项目名称（服务器按需要另记一个自建项目）。
+(() => {
+  const NEW = "__new_unit__";
+  const strip = (v) => (v || "").replace(/\s+/g, "");
+  // 和 units._key 相同的规则：判断新填的单位是不是已有单位的另一种写法（uIU/mL = mIU/L）
+  const unitKey = (v) => {
+    let s = (v || "").normalize("NFKC").trim().toLowerCase().replace(/ /g, "")
+      .replace(/×/g, "x").replace(/\*/g, "^").replace(/~/g, "^").replace(/ˆ/g, "^");
+    return s.startsWith("x10") || s.startsWith("^10") ? s.slice(1) : s;
+  };
+  const $ = (form, q) => form.querySelector(q);
+  const hidden = (form) => $(form, ".rv-unit");
+  const optOf = (form, v) => [...form.querySelectorAll(".unit-list [role=option]")].find((o) => o.dataset.value === v);
+  const isMine = (o) => o && (o.dataset.own || o.dataset.local);
+  const label = (form) => {
+    const o = optOf(form, hidden(form).value);
+    $(form, ".unit-cur").textContent = o ? (o.querySelector(".unit-text") || o).textContent.trim() : (hidden(form).value || "（无单位）");
+    form.querySelectorAll(".unit-list [role=option]").forEach((x) => x.setAttribute("aria-selected", x === o));
+  };
+  const state = (form) => {  // 每个修改框一份：{base: 报告上的参考范围, units: {值: {ref}}}
+    if (!form._nu) {
+      const st = form._nu = { base: form.dataset.baseRef || form.elements["ref_text"].value, units: {} };
+      const o = optOf(form, hidden(form).value);
+      if (isMine(o)) st.units[o.dataset.value] = { ref: form.elements["ref_text"].value };
+      label(form);
+    }
+    return form._nu;
+  };
+  const setRef = (form, v) => {
+    const ref = form.elements["ref_text"];
+    ref.value = v;
+    ref.dispatchEvent(new Event("input", { bubbles: true }));  // 让常用范围的蓝字提示跟着更新
+  };
+  const choose = (form, value) => {  // 选定一个单位：参考范围、new_unit_name 跟着变
+    const st = state(form), o = optOf(form, value);
+    hidden(form).value = value;
+    if (isMine(o) && !st.units[value]) st.units[value] = { ref: o.dataset.ref || "" };
+    setRef(form, st.units[value] ? st.units[value].ref : st.base);
+    const panel = $(form, ".rv-newunit");
+    form.elements["new_unit_name"].value = o && o.dataset.local ? (o.dataset.name || panel.dataset.defName) : "";
+    label(form);
+  };
+  const toggleList = (form, open) => {
+    $(form, ".unit-list").hidden = !open;
+    $(form, ".unit-btn").setAttribute("aria-expanded", open);
+  };
+  const ownGroup = (form) => $(form, ".unit-group[data-group=own]");
+  const mineItem = (unit, ref, name) => {
+    const li = document.createElement("li");
+    li.setAttribute("role", "option");
+    Object.assign(li.dataset, { value: unit, local: "1", unit, ref, name });
+    const text = document.createElement("span");
+    text.className = "unit-text"; text.textContent = unit;
+    const acts = document.createElement("span");
+    acts.className = "unit-acts";
+    acts.innerHTML = "<button type=\"button\" class=\"btn-quiet\" data-unit-edit>编辑</button>"
+      + "<button type=\"button\" class=\"btn-quiet danger\" data-unit-del>删除</button>";
+    li.append(text, acts);
+    return li;
+  };
+  // 面板：新建单位（mode=""）/ 编辑这次新建的单位（"local"）/ 编辑以前新增并已入库的单位（"own"）
+  const openPanel = (form, o) => {
+    const panel = $(form, ".rv-newunit");
+    const f = (k) => panel.querySelector("[data-nu=" + k + "]");
+    panel.dataset.mode = o ? (o.dataset.own ? "own" : "local") : "";
+    panel.dataset.target = o ? o.dataset.value : "";
+    panel.querySelector("legend").textContent = o ? "编辑我新增的单位" : "手动创建新单位和范围";
+    panel.querySelector("[data-nu-save]").textContent = o ? "保存修改" : "保存新单位和范围";
+    f("unit").value = o ? o.dataset.unit : "";
+    f("ref").value = o ? ((state(form).units[o.dataset.value] || {}).ref || o.dataset.ref || "") : form.elements["ref_text"].value;
+    panel.querySelector(".rv-nu-error").hidden = true;
+    toggleList(form, false);
+    panel.hidden = false; form.classList.add("nu-open");
+    f("unit").focus();
+  };
+  const closePanel = (form) => { $(form, ".rv-newunit").hidden = true; form.classList.remove("nu-open"); };
+  const post = async (url, data) => {
+    const r = await fetch(url, { method: "POST", body: data, credentials: "same-origin" });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body.error || "没有保存成功，请刷新页面再试");
+    return body;
+  };
+  const removeMine = (form, o) => {
+    const wasCurrent = hidden(form).value === o.dataset.value;
+    delete state(form).units[o.dataset.value];
+    o.remove();
+    if (!form.querySelector(".unit-list [data-own], .unit-list [data-local]")) ownGroup(form).hidden = true;
+    if (wasCurrent) choose(form, $(form, ".unit-pick").dataset.fallback);
+  };
+  document.addEventListener("focusin", (e) => {  // 第一次碰到修改框时记下报告上的参考范围
+    const form = e.target.closest && e.target.closest(".rv-edit");
+    if (form) state(form);
+  });
+  document.addEventListener("htmx:afterSettle", () => document.querySelectorAll(".rv-edit").forEach(state));
+  document.addEventListener("input", (e) => {
+    if (!e.target.matches || !e.target.matches(".rv-edit [name=ref_text]") || !e.isTrusted) return;
+    const form = e.target.closest(".rv-edit"), st = state(form), v = hidden(form).value;
+    if (st.units[v]) st.units[v].ref = e.target.value; else st.base = e.target.value;
+  });
+  document.addEventListener("unit:set", (e) => {  // “修改为”选了别的字典项目：换成它的标准单位
+    const form = e.target.closest(".rv-edit");
+    if (!form) return;
+    if (!optOf(form, e.detail)) {
+      const li = document.createElement("li");
+      li.setAttribute("role", "option"); li.dataset.value = e.detail; li.textContent = e.detail;
+      $(form, ".unit-group[data-group=dict]").after(li);
+    }
+    choose(form, e.detail);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const form = e.target.closest && e.target.closest(".rv-edit");
+    if (form && !$(form, ".unit-list").hidden) { toggleList(form, false); $(form, ".unit-btn").focus(); }
+  });
+  document.addEventListener("click", async (e) => {
+    const t = e.target;
+    document.querySelectorAll(".rv-edit .unit-list:not([hidden])").forEach((l) => {  // 点在列表外 → 收起
+      if (!l.closest(".unit-pick").contains(t)) toggleList(l.closest(".rv-edit"), false);
+    });
+    const form = t.closest(".rv-edit");
+    if (!form) return;
+    if (t.closest(".unit-btn")) { state(form); toggleList(form, $(form, ".unit-list").hidden); return; }
+    const opt = t.closest(".unit-list [role=option]");
+    if (opt && t.closest("[data-unit-edit]")) { openPanel(form, opt); return; }
+    if (opt && t.closest("[data-unit-del]")) {
+      const unit = opt.dataset.unit || "（无单位）";
+      if (opt.dataset.own) {
+        if (!confirm(opt.dataset.confirm)) return;
+        try { await post("/my-units/" + encodeURIComponent(opt.dataset.own) + "/delete", new FormData()); }
+        catch (err) { alert(err.message); return; }
+      } else if (!confirm("删除单位“" + unit + "”会同时删除对应的参考范围，确定删除吗？")) return;
+      removeMine(form, opt);
+      return;
+    }
+    if (opt) {
+      toggleList(form, false);
+      $(form, ".rv-nu-note").hidden = true;
+      if (opt.dataset.value === NEW) openPanel(form, null);
+      else { choose(form, opt.dataset.value); $(form, ".unit-btn").focus(); }
+      return;
+    }
+    if (t.closest("[data-nu-cancel]")) { closePanel(form); return; }
+    if (t.closest("[data-nu-save]")) {
+      const panel = $(form, ".rv-newunit");
+      const f = (k) => panel.querySelector("[data-nu=" + k + "]");
+      ["unit", "ref"].forEach((k) => { f(k).value = strip(f(k).value); });
+      const unit = f("unit").value, ref = f("ref").value;
+      const err = panel.querySelector(".rv-nu-error");
+      const fail = (m) => { err.textContent = m; err.hidden = false; };
+      if (!unit || !ref) { fail("请填写新单位和参考范围"); return; }
+      const mode = panel.dataset.mode, old = panel.dataset.target;
+      const canon = mode !== "own" && JSON.parse(panel.dataset.same || "{}")[unitKey(unit)];
+      if (canon) {  // 已有单位的另一种写法：不新建，直接选它（保留填的写法），参考范围用填的
+        if (!optOf(form, unit)) {
+          const li = document.createElement("li");
+          li.setAttribute("role", "option"); li.dataset.value = unit; li.textContent = unit;
+          $(form, ".unit-group[data-group=dict]").after(li);
+        }
+        closePanel(form);
+        choose(form, unit);
+        setRef(form, ref); state(form).base = ref;
+        const note = $(form, ".rv-nu-note");
+        note.textContent = unit === canon ? "“" + unit + "”已经在单位列表里，已选中它，不需要新建。"
+          : "“" + unit + "”和“" + canon + "”数值相同，是同一个单位，不需要新建，已选中“" + unit + "”。";
+        note.hidden = false;
+        return;
+      }
+      const clash = optOf(form, unit) || [...form.querySelectorAll(".unit-list [data-own]")].find((o) => o.dataset.unit === unit);
+      if (clash && clash.dataset.value !== old) { fail("已经有单位“" + unit + "”了"); return; }
+      if (mode === "own") {  // 以前新增并已入库的：存到服务器
+        const o = optOf(form, old);
+        const data = new FormData(); data.append("unit", unit); data.append("ref", ref);
+        let saved;
+        try { saved = await post("/my-units/" + encodeURIComponent(o.dataset.own) + "/edit", data); }
+        catch (x) { fail(x.message); return; }
+        Object.assign(o.dataset, { unit: saved.unit, ref: saved.ref, confirm: saved.confirm });
+        o.querySelector(".unit-text").textContent = saved.unit;
+        state(form).units[old] = { ref: saved.ref };
+        closePanel(form);
+        choose(form, old);
+        return;
+      }
+      if (mode === "local") { const o = optOf(form, old); if (o) o.remove(); delete state(form).units[old]; }
+      const li = mineItem(unit, ref, panel.dataset.defName);
+      const g = ownGroup(form);
+      g.hidden = false;
+      ([...form.querySelectorAll(".unit-list [data-own], .unit-list [data-local]")].pop() || g).after(li);
+      state(form).units[unit] = { ref };
+      closePanel(form);
+      choose(form, unit);
+      $(form, ".unit-btn").scrollIntoView({ block: "center" });
+      return;
+    }
+    const pick = t.closest("[data-pick-code]");
+    if (pick) {
+      form.elements["target"].value = pick.dataset.pickName;
+      form.elements["target_code"].value = pick.dataset.pickCode;
+      form.requestSubmit(); return;
+    }
+    if (t.closest("[data-confirm-new]")) { form.elements["confirm_new"].value = "1"; form.requestSubmit(); }
+  });
+})();
+</script>
+<script>
+/* 修改框的“指标类别”：选中已有指标 → 只显示它的类别；写了新名称 → 下拉框可选；“修改为”留空 → 回到当前项目的状态 */
+(() => {
+  "use strict";
+  let catalog = null;
+  const find = (code) => {
+    if (!catalog) { const el = document.getElementById("item-catalog"); catalog = el ? JSON.parse(el.textContent) : []; }
+    return catalog.find((c) => c.code === code);
+  };
+  const sync = (form) => {
+    const box = form && form.querySelector(".rv-cat");
+    if (!box) return;
+    const target = form.elements["target"].value.trim(), code = form.elements["target_code"].value;
+    let fixed = "";
+    if (code) { const it = find(code); fixed = it ? (it.cat || "其他") : ""; }
+    else if (!target) fixed = box.dataset.fixed || "";
+    const p = box.querySelector(".rv-cat-fixed"), sel = box.querySelector("select");
+    p.textContent = fixed; p.hidden = !fixed; sel.hidden = !!fixed;
+  };
+  document.addEventListener("sg:code", (e) => sync(e.target.closest(".rv-edit")));
+  document.addEventListener("input", (e) => {
+    if (e.target.matches && e.target.matches('.rv-edit [data-sg="name"]')) sync(e.target.closest(".rv-edit"));
+  });
+})();
+</script>
+<script>
+// 采样日期必填：点“确认提交”时还没填 → 不提交，按钮旁报错，跳到日期框并把光标放进去
+(() => {
+  const field = document.getElementById("rv-date-field");
+  if (!field) return;
+  const input = field.querySelector("input[name=sampled_at]");
+  const goDate = () => { field.classList.add("is-required"); field.scrollIntoView({ block: "center" }); input.focus(); };
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-confirm-submit]");
+    if (!btn || input.value) return;
+    e.preventDefault();
+    const err = document.querySelector(".rv-final-error");
+    err.textContent = "请填写采样日期"; err.hidden = false;
+    goDate();
+  });
+  input.addEventListener("input", () => { if (input.value) field.classList.remove("is-required"); });
+  // 服务器退回的报错里有采样日期（例如浏览器不支持上面的检查）：同样跳过去
+  const banner = document.querySelector(".form-error[role=alert]:not(.rv-final-error)");
+  if (banner && banner.textContent.includes("采样日期") && !input.value) goDate();
+  else if (banner) {  // 其他原因被退回：跳到第一行需要处理的项目
+    const row = document.querySelector("[data-blocking]");
+    if (row) { row.scrollIntoView({ block: "center" }); row.classList.add("rv-flash"); }
+  }
+})();
+</script>
+<script>
+(() => {
+  const showPage = (id) => {
+    document.querySelectorAll(".rv-page").forEach((f) => { f.hidden = f.id !== "rv-page-" + id; });
+    document.querySelectorAll(".rv-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.show === String(id)));
+  };
+  const highlight = (row) => {
+    document.querySelectorAll(".review-row.is-active, .im-card.is-active").forEach((r) => r.classList.remove("is-active"));
+    row.classList.add("is-active");
+    const fig = document.getElementById("rv-page-" + row.dataset.page);
+    if (!fig) return;
+    showPage(row.dataset.page);
+    const w = Number(fig.dataset.w), h = Number(fig.dataset.h), layer = fig.querySelector(".rv-hl-layer");
+    if (!w || !h) return;
+    layer.replaceChildren(...JSON.parse(row.dataset.boxes).map(([x1, y1, x2, y2]) => {
+      const d = document.createElement("div");
+      d.className = "rv-hl";
+      Object.assign(d.style, { left: x1 / w * 100 + "%", top: y1 / h * 100 + "%",
+                               width: (x2 - x1) / w * 100 + "%", height: (y2 - y1) / h * 100 + "%" });
+      return d;
+    }));
+    const toggle = fig.closest("details"); if (toggle) toggle.open = true;
+    const first = JSON.parse(row.dataset.boxes)[0], wrap = fig.querySelector(".rv-img-wrap");
+    if (first && wrap.rvFocus) wrap.rvFocus((first[0] + first[2]) / 2 / w, (first[1] + first[3]) / 2 / h);
+    layer.firstChild && layer.firstChild.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+  document.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-show]");
+    if (tab) { showPage(tab.dataset.show); return; }
+    const fill = e.target.closest("[data-fill-time]");
+    if (fill) { document.querySelector("input[name=sampled_at]").value = fill.dataset.fillTime; return; }
+    const jump = e.target.closest("[data-jump]");
+    if (jump) {
+      const row = document.getElementById("item-" + jump.dataset.jump);
+      if (row) { e.preventDefault(); row.scrollIntoView({ block: "center" }); if (row.dataset.boxes) highlight(row); }
+      return;
+    }
+    if (e.target.closest("a, button, input, select, textarea, label, details")) return;
+    const row = e.target.closest(".review-row[data-boxes], .im-card[data-boxes]");
+    if (row) highlight(row);
+  });
+  document.addEventListener("keydown", (e) => {
+    const row = e.target.closest && e.target.closest(".review-row[data-boxes], .im-card[data-boxes]");
+    if (row && (e.key === "Enter" || e.key === " ") && e.target === row) { e.preventDefault(); highlight(row); }
+  });
+})();
+</script>
+<script>
+/* 原图缩放（2026-11-17，替换了放大镜）：图片下面的缩放条和－ / ＋ / 还原，放大后右边的上下拖动条和下面的左右拖动条移动视野；
+   电脑上也可以滚轮缩放（以鼠标位置为中心），放大后按住拖动；
+   手机上双指捏合缩放，放大后单指拖动（没放大时单指照常滚动页面）。双击 / 双击屏幕在 1 倍和 2.5 倍之间切换。
+   点行画的框在同一层里，一起缩放。点某一行时如果已经放大，就把框移到中间。 */
+(() => {
+  const MAX = 5;
+  document.querySelectorAll(".rv-img-wrap").forEach((wrap) => {
+    const fig = wrap.closest("figure"), stage = wrap.querySelector(".rv-zoom-stage");
+    const reset = fig.querySelector("[data-zoom=reset]"), range = fig.querySelector(".rv-zoom-range");
+    const panX = fig.querySelector(".rv-pan-x"), panY = fig.querySelector(".rv-pan-y");
+    let s = 1, x = 0, y = 0;
+    const apply = () => {
+      const W = wrap.clientWidth, H = wrap.clientHeight;
+      x = Math.min(0, Math.max(W - W * s, x));
+      y = Math.min(0, Math.max(H - H * s, y));
+      stage.style.transform = s === 1 ? "" : `translate(${x}px, ${y}px) scale(${s})`;
+      wrap.classList.toggle("is-zoomed", s > 1);
+      reset.disabled = panX.disabled = panY.disabled = s === 1;
+      range.value = Math.round(s * 100);
+      panX.value = s > 1 ? Math.round(-x / (W * s - W) * 1000) : 0;
+      panY.value = s > 1 ? Math.round(-y / (H * s - H) * 1000) : 0;
+      panY.style.height = H + "px";  // 竖的拖动条和图片一样高
+    };
+    const zoomAt = (cx, cy, ns) => {  // cx, cy：相对 wrap 左上角的点，缩放时它保持不动
+      ns = Math.min(MAX, Math.max(1, ns));
+      x = cx - (cx - x) * ns / s; y = cy - (cy - y) * ns / s; s = ns;
+      apply();
+    };
+    const local = (e) => { const r = wrap.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const center = () => [wrap.clientWidth / 2, wrap.clientHeight / 2];
+    range.addEventListener("input", () => zoomAt(...center(), range.value / 100));
+    panX.addEventListener("input", () => { x = -panX.value / 1000 * (wrap.clientWidth * s - wrap.clientWidth); apply(); });
+    panY.addEventListener("input", () => { y = -panY.value / 1000 * (wrap.clientHeight * s - wrap.clientHeight); apply(); });
+    fig.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-zoom]");
+      if (!b) return;
+      if (b.dataset.zoom === "in") zoomAt(...center(), s * 1.5);
+      else if (b.dataset.zoom === "out") zoomAt(...center(), s / 1.5);
+      else { s = 1; x = y = 0; apply(); }
+    });
+    wrap.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      zoomAt(...local(e), s * Math.exp(-e.deltaY * 0.0015));
+    }, { passive: false });
+    wrap.addEventListener("dblclick", (e) => {
+      if (e.target.closest("[data-zoom]")) return;
+      zoomAt(...local(e), s > 1 ? 1 : 2.5);
+    });
+    // 拖动和双指缩放（Pointer Events，鼠标和触摸通用）
+    const pts = new Map();
+    let last = null, lastTap = 0;
+    const pinch = () => {
+      const [a, b] = [...pts.values()];
+      return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+    };
+    wrap.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("[data-zoom]") || (e.pointerType === "mouse" && e.button !== 0)) return;
+      const [px, py] = local(e);
+      pts.set(e.pointerId, { x: px, y: py });
+      if (e.pointerType === "touch" && pts.size === 1) {  // 双击屏幕
+        const now = Date.now();
+        if (now - lastTap < 300) { zoomAt(px, py, s > 1 ? 1 : 2.5); lastTap = 0; } else lastTap = now;
+      }
+      if (pts.size === 2 || s > 1) { try { wrap.setPointerCapture(e.pointerId); } catch (_) { /* 指针已经抬起 */ } }
+      last = pts.size === 2 ? pinch() : { mx: px, my: py };
+    });
+    wrap.addEventListener("pointermove", (e) => {
+      if (!pts.has(e.pointerId) || !last) return;
+      const [px, py] = local(e);
+      pts.set(e.pointerId, { x: px, y: py });
+      if (pts.size === 2) {
+        const p = pinch();
+        if (last.d) { x += p.mx - last.mx; y += p.my - last.my; zoomAt(p.mx, p.my, s * p.d / last.d); }
+        last = p;
+      } else if (s > 1) {
+        x += px - last.mx; y += py - last.my; apply();
+        last = { mx: px, my: py };
+        wrap.classList.add("is-dragging");
+      }
+    });
+    const up = (e) => {
+      pts.delete(e.pointerId);
+      wrap.classList.remove("is-dragging");
+      const [p] = pts.values();
+      last = p ? { mx: p.x, my: p.y } : null;
+    };
+    ["pointerup", "pointercancel"].forEach((t) => wrap.addEventListener(t, up));
+    wrap.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") up(e); });
+    window.addEventListener("resize", apply);
+    wrap.querySelector("img").addEventListener("load", apply);
+    apply();
+    // 点某一行画框之后：已经放大时把框移到中间（参数是框中心在图片上的比例位置）
+    wrap.rvFocus = (cx, cy) => {
+      if (s === 1) return;
+      x = wrap.clientWidth / 2 - cx * wrap.clientWidth * s;
+      y = wrap.clientHeight / 2 - cy * wrap.clientHeight * s;
+      apply();
+    };
+  });
+
+  // 保存、删除、撤销、标记已核对之后：表格整块重新加载，滚回刚改的那一行并闪一下
+  document.body.addEventListener("rv-saved", (e) => {
+    const row = document.getElementById("item-" + e.detail.id);
+    if (!row) return;
+    row.scrollIntoView({ block: "center" });
+    row.classList.remove("rv-flash"); void row.offsetWidth; row.classList.add("rv-flash");
+  });
+  // 病灶：点一行，在这项检查的所见 / 结论原文里标出它引用的那句
+  const markQuote = (row) => {
+    const card = row.closest(".im-card");
+    card.querySelectorAll(".im-text[data-raw]").forEach((p) => { p.textContent = p.dataset.raw; delete p.dataset.raw; });
+    const q = row.dataset.quote;
+    for (const p of card.querySelectorAll(".im-sec > .im-text")) {
+      const t = p.textContent, i = t.indexOf(q);
+      if (i < 0) continue;
+      p.dataset.raw = t;
+      const m = document.createElement("mark");
+      m.className = "im-quote";
+      m.textContent = q;
+      p.replaceChildren(t.slice(0, i), m, t.slice(i + q.length));
+      return;
+    }
+  };
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("a, button, input, select, textarea, label")) return;
+    const row = e.target.closest(".im-les[data-quote]");
+    if (row) markQuote(row);
+  });
+  document.addEventListener("keydown", (e) => {
+    const row = e.target.closest && e.target.closest(".im-les[data-quote]");
+    if (row && e.target === row && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); markQuote(row); }
+  });
+  // 影像检查保存、撤销删除之后：滚回那一项并闪一下
+  document.body.addEventListener("im-saved", (e) => {
+    const card = document.getElementById("im-" + e.detail.id);
+    if (!card) return;
+    card.scrollIntoView({ block: "center" });
+    card.classList.remove("rv-flash"); void card.offsetWidth; card.classList.add("rv-flash");
+  });
+})();
+</script>
+{% endblock %}
