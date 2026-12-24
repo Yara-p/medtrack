@@ -37,7 +37,6 @@ Keep `LLM_BASE_URL` local. Changing it can send report content or chat context t
 - [Configuration, deployment and backup](docs/operations.md)
 - [Configuration template](.env.example)
 
-从项目根目录运行测试。真实检查单的 OCR 测试默认关闭，请勿把个人检查单、日志或备份提交到 Git。
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
