@@ -2,7 +2,6 @@
 
 MedTrack turns family lab reports and imaging reports into a searchable health history. Import a photo or PDF, check extracted values against the source, and compare confirmed results across visits. The interface is in Chinese and supports Chinese reports and selected English MyChart layouts.
 
-医迹用于整理家庭成员的检查记录。上传照片或 PDF 后，先对照原件核对，再查看指标趋势、影像报告中的测量值、用药记录和阶段总结。也可以手动录入结果。
 
 ## How it works
 
